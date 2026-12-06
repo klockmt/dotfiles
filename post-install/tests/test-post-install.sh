@@ -68,6 +68,14 @@ check "launcher edit is idempotent" "$res" "$(hypr_wofi <<<"$res")"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
 check_grep "zenity is in PACKAGES (sudo askpass window)" '^zenity$' "$(printf '%s\n' "${PACKAGES[@]}")"
+# File manager: Nautilus replaces the Dolphin that the base install left on Super+E.
+check_grep "nautilus is in PACKAGES" '^nautilus$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "dolphin is not in PACKAGES" '^dolphin$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
+check_grep "setup removes dolphin when present" 'pacman -Q dolphin.*pacman -Rn --noconfirm dolphin' "$(cat post-install.sh)"
+check_grep "dolphin removal does not take its KDE dependencies (-s)" 'Rns --noconfirm dolphin' "$(cat post-install.sh)" absent
+fm=$(hypr_file_manager <<<'local fileManager = "dolphin"')
+check "file manager is nautilus" 'local fileManager = "nautilus"' "$fm"
+check "file manager edit is idempotent" "$fm" "$(hypr_file_manager <<<"$fm")"
 check "askpass ships in the repo, executable" 0 \
     "$([[ -x files/home/.local/bin/askpass-zenity ]]; echo $?)"
 check_grep "askpass runs zenity for the password" '^exec zenity --password' "$(cat files/home/.local/bin/askpass-zenity)"
