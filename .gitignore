@@ -3,11 +3,8 @@
 *
 !.gitignore
 !.env.example
-!post-install.sh
-!files/
-!files/**
-!tests/
-!tests/**
+!post-install/
+!post-install/**
 
 # Personal values and secrets never go in git (see .env.example).
 .env

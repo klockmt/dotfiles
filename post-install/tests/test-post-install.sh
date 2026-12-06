@@ -57,6 +57,20 @@ check_grep "comment untouched" '^# comment btrfs$' "$res"
 check "nested snapshots path" "/@/.snapshots" "$(snapshot_path /@ '')"
 check "separate @snapshots mount wins" "/@snapshots" "$(snapshot_path /@ /@snapshots)"
 
+# Leftovers of the manual CachyOS installer in $HOME: removed only once [cachyos] is configured.
+lo=$(mktemp -d)
+mkdir -p "$lo/home/cachyos-repo" && touch "$lo/home/cachyos-repo.tar.xz" "$lo/mirrorlist"
+printf '[cachyos]\nInclude = x\n' > "$lo/pacman.conf"
+(HOME="$lo/home" PACMAN_CONF="$lo/pacman.conf" CACHYOS_MIRRORLIST="$lo/mirrorlist" cleanup_cachyos_leftovers) >/dev/null
+check "leftovers removed when cachyos is configured" "gone" \
+    "$(if [[ -e $lo/home/cachyos-repo || -e $lo/home/cachyos-repo.tar.xz ]]; then echo kept; else echo gone; fi)"
+mkdir -p "$lo/home/cachyos-repo" && touch "$lo/home/cachyos-repo.tar.xz"
+printf '[core]\nInclude = x\n' > "$lo/pacman.conf"
+(HOME="$lo/home" PACMAN_CONF="$lo/pacman.conf" CACHYOS_MIRRORLIST="$lo/mirrorlist" cleanup_cachyos_leftovers) >/dev/null
+check "leftovers kept when cachyos is not configured" "kept" \
+    "$(if [[ -e $lo/home/cachyos-repo && -e $lo/home/cachyos-repo.tar.xz ]]; then echo kept; else echo gone; fi)"
+rm -rf "$lo"
+
 # Full dry runs: must finish, call no sudo, and never install cachyos-hooks (it rebrands os-release).
 for p in 1 0; do
     res=$(DRY_RUN=1 PORTABLE=$p bash ./post-install.sh 2>&1); rc=$?

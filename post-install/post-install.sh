@@ -184,6 +184,21 @@ preflight() {
     printf 'root %s (subvolume %s), ESP %s, portable=%s\n' "$ROOT_DEV" "$ROOT_FSROOT" "$ESP" "$PORTABLE"
 }
 
+# cleanup_cachyos_leftovers: delete the manual installer's copy in $HOME, but only once [cachyos]
+# and its mirrorlist are in place, so the repos stay reachable without it.
+cleanup_cachyos_leftovers() {
+    local conf=${PACMAN_CONF:-/etc/pacman.conf}
+    local mirrorlist=${CACHYOS_MIRRORLIST:-/etc/pacman.d/cachyos-mirrorlist}
+    local p
+    if ! grep -q '^\[cachyos\]' "$conf" || [[ ! -f $mirrorlist ]]; then
+        echo "CachyOS repos not configured yet: leftovers in \$HOME kept"
+        return 0
+    fi
+    for p in "${HOME:?}/cachyos-repo" "$HOME/cachyos-repo.tar.xz"; do
+        if [[ -e $p ]]; then run rm -rf -- "$p"; echo "removed leftover $p"; fi
+    done
+}
+
 setup_repos() {
     say "CachyOS repositories"
     if grep -q '^\[cachyos' /etc/pacman.conf; then
@@ -207,6 +222,7 @@ setup_repos() {
         rm -rf "$dir"
     fi
     sudo_run pacman -Syu
+    cleanup_cachyos_leftovers
 }
 
 install_packages() {
