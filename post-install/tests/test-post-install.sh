@@ -57,6 +57,16 @@ check_grep "comment untouched" '^# comment btrfs$' "$res"
 check "nested snapshots path" "/@/.snapshots" "$(snapshot_path /@ '')"
 check "separate @snapshots mount wins" "/@snapshots" "$(snapshot_path /@ /@snapshots)"
 
+# Launcher: wofi on Super (the old menu pointed at hyprlauncher, which is not installed).
+hypr_fixture=$'local menu        = "hyprlauncher"\nhl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))'
+res=$(hypr_wofi <<<"$hypr_fixture")
+check_grep "menu uses wofi" '^local menu        = "wofi --show drun"$' "$res"
+check_grep "menu no longer names hyprlauncher" 'hyprlauncher' "$res" absent
+check_grep "super alone toggles wofi on release" \
+    '^hl\.bind\("Super_L", hl\.dsp\.exec_cmd\("pkill wofi \|\| wofi --show drun"\), \{ release = true \}\)$' "$res"
+check "launcher edit is idempotent" "$res" "$(hypr_wofi <<<"$res")"
+check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
+
 # Leftovers of the manual CachyOS installer in $HOME: removed only once [cachyos] is configured.
 lo=$(mktemp -d)
 mkdir -p "$lo/home/cachyos-repo" && touch "$lo/home/cachyos-repo.tar.xz" "$lo/mirrorlist"
