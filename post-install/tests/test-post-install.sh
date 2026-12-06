@@ -75,6 +75,19 @@ check_grep "setup removes dolphin when present" 'pacman -Q dolphin.*pacman -Rns 
 fm=$(hypr_file_manager <<<'local fileManager = "dolphin"')
 check "file manager is nautilus" 'local fileManager = "nautilus"' "$fm"
 check "file manager edit is idempotent" "$fm" "$(hypr_file_manager <<<"$fm")"
+
+# Keybinds: the KEYBINDINGS section is replaced by the COSMIC layout; the rest of the file is kept.
+kb_fixture=$'local terminal = "kitty"\n---------------------\n---- KEYBINDINGS ----\n---------------------\nhl.bind("OLD_BIND", x)\n\n\n--------------------------------\n---- WINDOWS AND WORKSPACES ----\n--------------------------------\nkeep me\nhl.bind("Super_L", old, { release = true })'
+kb=$(hypr_keybinds files/home/.config/hypr/keybinds.lua <<<"$kb_fixture")
+check_grep "keybinds: old binds replaced" 'OLD_BIND' "$kb" absent
+check_grep "keybinds: windows section kept" '^keep me$' "$kb"
+check_grep "keybinds: Super+T opens terminal" '\+ T", hl\.dsp\.exec_cmd\(terminal\)' "$kb"
+check_grep "keybinds: Super+Q closes window (COSMIC)" '\+ Q", hl\.dsp\.window\.close' "$kb"
+check_grep "keybinds: Super+M maximizes (COSMIC)" '\+ M", hl\.dsp\.window\.fullscreen\(\{ mode = "maximized" \}\)' "$kb"
+check_grep "keybinds: Super+Esc locks with hyprlock" 'hyprlock' "$kb"
+check_grep "keybinds: Super+Ctrl+left goes to previous workspace" 'CTRL \+ left", +hl\.dsp\.focus\(\{ workspace = "e-1" \}\)' "$kb"
+check "keybinds: Super_L launcher kept exactly once" 1 "$(grep -c '"Super_L"' <<<"$kb")"
+check "keybinds: applying twice changes nothing" "$kb" "$(hypr_keybinds files/home/.config/hypr/keybinds.lua <<<"$kb")"
 check "askpass ships in the repo, executable" 0 \
     "$([[ -x files/home/.local/bin/askpass-zenity ]]; echo $?)"
 check_grep "askpass runs zenity for the password" '^exec zenity --password' "$(cat files/home/.local/bin/askpass-zenity)"
