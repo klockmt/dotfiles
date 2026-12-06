@@ -1,0 +1,2 @@
+ACTION=="change", SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_NAME}=="ADP0", ENV{POWER_SUPPLY_ONLINE}=="1", RUN+="/usr/local/bin/ryzen-ac.sh"
+ACTION=="change", SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_NAME}=="ADP0", ENV{POWER_SUPPLY_ONLINE}=="0", RUN+="/usr/local/bin/ryzen-bat.sh"

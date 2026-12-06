@@ -1,0 +1,5 @@
+event=button/lid.*close
+action=/usr/local/bin/lid-powersave close
+
+event=button/lid.*open
+action=/usr/local/bin/lid-powersave open

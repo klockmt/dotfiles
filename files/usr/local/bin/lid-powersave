@@ -1,0 +1,26 @@
+#!/bin/sh
+# Called by acpid on lid events. Close: save the current power profile and
+# switch to power-saver. Open: restore the saved profile.
+# Needs root: tuned-ppd refuses ActiveProfile changes from other users.
+STATE=/run/lid-powersave.prev
+PPD=net.hadess.PowerProfiles
+OBJ=/net/hadess/PowerProfiles
+
+get() {
+    busctl --system get-property "$PPD" "$OBJ" "$PPD" ActiveProfile | cut -d'"' -f2
+}
+set_profile() {
+    busctl --system set-property "$PPD" "$OBJ" "$PPD" ActiveProfile s "$1"
+}
+
+case "$1" in
+    close)
+        # Keep the first saved value if the lid event repeats.
+        [ -f "$STATE" ] || get > "$STATE"
+        set_profile power-saver
+        ;;
+    open)
+        [ -f "$STATE" ] && set_profile "$(cat "$STATE")"
+        rm -f "$STATE"
+        ;;
+esac

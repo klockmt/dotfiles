@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Checks post-install.sh: its pure helpers on fixtures, then two full dry runs.
+# Needs no root and no network; the dry runs read the host but change nothing.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+# shellcheck source=post-install.sh
+source ./post-install.sh   # defines the functions; main runs only when executed
+set +e
+
+fail=0
+check() {   # check NAME EXPECTED ACTUAL
+    if [[ $2 == "$3" ]]; then echo "ok    $1"
+    else printf 'FAIL  %s\n--- expected\n%s\n--- got\n%s\n' "$1" "$2" "$3"; fail=1; fi
+}
+check_grep() {   # check_grep NAME PATTERN TEXT [absent]
+    if grep -qE -- "$2" <<<"$3"; then found=1; else found=0; fi
+    if [[ ${4:-} == absent ]]; then found=$((1 - found)); fi
+    if [[ $found == 1 ]]; then echo "ok    $1"; else echo "FAIL  $1"; fail=1; fi
+}
+
+check "cmdline drops loader tokens, adds extras" \
+    "root=PARTUUID=x rootflags=subvol=@ rw nowatchdog amdgpu.ppfeaturemask=0xffffffff" \
+    "$(build_cmdline <<<'BOOT_IMAGE=/vmlinuz-linux root=PARTUUID=x rootflags=subvol=@ rw initrd=\amd-ucode.img')"
+check "cmdline adds no duplicate extras" \
+    "root=/dev/x nowatchdog amdgpu.ppfeaturemask=0xffffffff" \
+    "$(build_cmdline <<<'root=/dev/x nowatchdog')"
+
+arch_conf=$'[options]\nHoldPkg = pacman glibc\n\n[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[extra]\nInclude = /etc/pacman.d/mirrorlist\n\n#[multilib]\n#Include = /etc/pacman.d/mirrorlist'
+res=$(add_cachyos_repo <<<"$arch_conf")
+check "[cachyos] goes last when nothing follows [extra]" \
+    "options core extra cachyos" "$(grep -oE '^\[[a-z]+\]' <<<"$res" | tr -d '[]' | xargs)"
+res=$(add_cachyos_repo <<<$'[options]\n[core]\nInclude = a\n[extra]\nInclude = a\n\n[multilib]\nInclude = a')
+check "[cachyos] goes right after [extra], before [multilib]" \
+    "options core extra cachyos multilib" "$(grep -oE '^\[[a-z]+\]' <<<"$res" | tr -d '[]' | xargs)"
+
+check "kv_set replaces a commented key" $'a=1\nESP_PATH="/boot"\nb=2' \
+    "$(kv_set ESP_PATH '"/boot"' <<<$'a=1\n#ESP_PATH="/efi"\nb=2')"
+check "kv_set leaves ### comments that mention the key" $'### MAX_SNAPSHOT_ENTRIES=auto\nMAX_SNAPSHOT_ENTRIES=8' \
+    "$(kv_set MAX_SNAPSHOT_ENTRIES 8 <<<'### MAX_SNAPSHOT_ENTRIES=auto')"
+
+limine_conf=$'timeout: 3\n\n/Arch Linux (linux)\n    protocol: linux\n    path: boot():/vmlinuz-linux\n    module_path: boot():/initramfs-linux.img\n\n/+Arch Linux\ncomment: machine-id=abc\n  //linux\n  protocol: linux\n  kernel_path: boot():/abc/linux/vmlinuz-linux#deadbeef\n  module_path: boot():/abc/linux/initramfs-linux#cafe\n\n/Windows\n    protocol: efi\n    path: boot():/EFI/Microsoft/Boot/bootmgfw.efi'
+res=$(drop_flat_linux_entries <<<"$limine_conf")
+check_grep "flat linux entry removed" '^/Arch Linux \(linux\)' "$res" absent
+check_grep "managed /+ entry kept" '^/\+Arch Linux' "$res"
+check_grep "efi entry kept" '^/Windows' "$res"
+check "boot_refs strips boot():/ and #hash" \
+    $'EFI/Microsoft/Boot/bootmgfw.efi\nabc/linux/initramfs-linux\nabc/linux/vmlinuz-linux' "$(boot_refs <<<"$res")"
+
+fstab=$'# comment btrfs\nUUID=a / btrfs rw,noatime,subvol=/@ 0 0\nUUID=a /home btrfs rw,compress=zstd:3,subvol=/@home 0 0\nUUID=b /boot vfat rw 0 2'
+res=$(add_compress <<<"$fstab")
+check_grep "compress added to btrfs root" '^UUID=a / btrfs rw,noatime,subvol=/@,compress=zstd:1 0 0$' "$res"
+check_grep "existing compress kept" 'compress=zstd:3,subvol=/@home 0 0$' "$res"
+check_grep "vfat untouched" '^UUID=b /boot vfat rw 0 2$' "$res"
+check_grep "comment untouched" '^# comment btrfs$' "$res"
+
+check "nested snapshots path" "/@/.snapshots" "$(snapshot_path /@ '')"
+check "separate @snapshots mount wins" "/@snapshots" "$(snapshot_path /@ /@snapshots)"
+
+# Full dry runs: must finish, call no sudo, and never install cachyos-hooks (it rebrands os-release).
+for p in 1 0; do
+    res=$(DRY_RUN=1 PORTABLE=$p bash ./post-install.sh 2>&1); rc=$?
+    check "dry run PORTABLE=$p exits 0" 0 "$rc"
+    check_grep "dry run PORTABLE=$p reaches the summary" '==> Done' "$res"
+    check_grep "dry run PORTABLE=$p runs limine-update" '^\+ sudo limine-update$' "$res"
+    check_grep "dry run PORTABLE=$p never installs cachyos-hooks" 'cachyos-hooks' "$res" absent
+    if [[ $p == 1 ]]; then
+        check_grep "portable keeps Limine res of the NVRAM" 'SKIP_UEFI=yes ENABLE_LIMINE_FALLBACK=yes' "$res"
+    else
+        check_grep "fixed machine leaves NVRAM handling alone" 'SKIP_UEFI' "$res" absent
+    fi
+done
+
+if bash -n post-install.sh; then echo "ok    bash -n"; else echo "FAIL  bash -n"; fail=1; fi
+if command -v shellcheck >/dev/null; then
+    if shellcheck -x post-install.sh tests/test-post-install.sh; then echo "ok    shellcheck"
+    else echo "FAIL  shellcheck"; fail=1; fi
+fi
+
+if [[ $fail == 0 ]]; then echo "all passed"; else echo "SOME FAILED"; fi
+exit "$fail"
