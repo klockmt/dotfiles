@@ -337,6 +337,14 @@ install_glue() {
     put_file "$HERE/files/usr/local/bin/ryzen-ac.sh" /usr/local/bin/ryzen-ac.sh 755
     put_file "$HERE/files/usr/local/bin/ryzen-bat.sh" /usr/local/bin/ryzen-bat.sh 755
     sudo_run udevadm control --reload
+    install_user_files
+}
+
+# install_user_files: copy the per-user files from files/home into $HOME (no root needed).
+install_user_files() {
+    local src=$HERE/files/home/.local/bin/askpass-zenity dest=$HOME/.local/bin/askpass-zenity
+    if [[ -e $dest ]] && cmp -s "$src" "$dest"; then return 0; fi
+    run install -Dm755 "$src" "$dest"
 }
 
 setup_shell() {

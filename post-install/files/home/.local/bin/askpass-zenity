@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# sudo askpass: asks for the password in a zenity window. Used as SUDO_ASKPASS with sudo -A.
+exec zenity --password --title="sudo"

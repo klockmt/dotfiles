@@ -68,6 +68,17 @@ check "launcher edit is idempotent" "$res" "$(hypr_wofi <<<"$res")"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
 check_grep "zenity is in PACKAGES (sudo askpass window)" '^zenity$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check "askpass ships in the repo, executable" 0 \
+    "$([[ -x files/home/.local/bin/askpass-zenity ]]; echo $?)"
+check_grep "askpass runs zenity for the password" '^exec zenity --password' "$(cat files/home/.local/bin/askpass-zenity)"
+# install_user_files copies askpass into a fresh $HOME, and does nothing once it matches.
+uh=$(mktemp -d)
+res=$(HOME="$uh" bash -c 'source ./post-install.sh; install_user_files' 2>&1)
+check "askpass copied into a fresh home" 0 "$(cmp -s files/home/.local/bin/askpass-zenity "$uh/.local/bin/askpass-zenity"; echo $?)"
+check "askpass copy keeps the executable bit" 0 "$([[ -x $uh/.local/bin/askpass-zenity ]]; echo $?)"
+res=$(HOME="$uh" bash -c 'source ./post-install.sh; install_user_files' 2>&1)
+check "askpass step is silent when already in place" "" "$res"
+rm -rf "$uh"
 
 # Leftovers of the manual CachyOS installer in $HOME: removed only once [cachyos] is configured.
 lo=$(mktemp -d)
