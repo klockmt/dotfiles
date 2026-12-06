@@ -1,0 +1,13 @@
+# Allowlist: this folder is the home directory copy. Ignore everything,
+# then re-include only the files that are versioned on purpose.
+*
+!.gitignore
+!.env.example
+!post-install.sh
+!files/
+!files/**
+!tests/
+!tests/**
+
+# Personal values and secrets never go in git (see .env.example).
+.env
