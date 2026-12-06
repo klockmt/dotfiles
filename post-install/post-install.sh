@@ -31,7 +31,7 @@ PACKAGES=(
     # power and GPU
     acpid lact
     # Hyprland session helpers: polkit agent, notifications, bar, launcher, lock/idle, screenshots
-    hyprpolkitagent mako libnotify waybar fuzzel wofi hyprlock hypridle
+    hyprpolkitagent mako libnotify waybar wofi hyprlock hypridle
     grim slurp wl-clipboard brightnessctl playerctl qt5-wayland qt6-wayland kitty
     # shell and tools: fish is the login shell (see setup_shell); impala is the wifi TUI
     fish zenith impala

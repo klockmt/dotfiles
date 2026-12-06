@@ -66,6 +66,7 @@ check_grep "super alone toggles wofi on release" \
     '^hl\.bind\("Super_L", hl\.dsp\.exec_cmd\("pkill wofi \|\| wofi --show drun"\), \{ release = true \}\)$' "$res"
 check "launcher edit is idempotent" "$res" "$(hypr_wofi <<<"$res")"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
 
 # Leftovers of the manual CachyOS installer in $HOME: removed only once [cachyos] is configured.
 lo=$(mktemp -d)
