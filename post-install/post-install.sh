@@ -237,8 +237,8 @@ install_packages() {
     sudo_run pacman -S --needed "${pkgs[@]}"
     # hyprpaper was dropped: the Hyprland background is set in hyprland.lua instead.
     if pacman -Q hyprpaper &>/dev/null; then sudo_run pacman -Rns --noconfirm hyprpaper; fi
-    # -Rn, not -Rns: -s would also drop the KDE libraries and other packages Dolphin pulled in.
-    if pacman -Q dolphin &>/dev/null; then sudo_run pacman -Rn --noconfirm dolphin; fi
+    # -s also drops the KDE libraries Dolphin pulled in, which is wanted: no KDE apps here.
+    if pacman -Q dolphin &>/dev/null; then sudo_run pacman -Rns --noconfirm dolphin; fi
     if grep -q AuthenticAMD /proc/cpuinfo; then
         run paru -S --needed ryzenadj-git ryzen_smu-dkms-git
     fi

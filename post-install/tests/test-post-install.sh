@@ -71,8 +71,7 @@ check_grep "zenity is in PACKAGES (sudo askpass window)" '^zenity$' "$(printf '%
 # File manager: Nautilus replaces the Dolphin that the base install left on Super+E.
 check_grep "nautilus is in PACKAGES" '^nautilus$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "dolphin is not in PACKAGES" '^dolphin$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
-check_grep "setup removes dolphin when present" 'pacman -Q dolphin.*pacman -Rn --noconfirm dolphin' "$(cat post-install.sh)"
-check_grep "dolphin removal does not take its KDE dependencies (-s)" 'Rns --noconfirm dolphin' "$(cat post-install.sh)" absent
+check_grep "setup removes dolphin when present" 'pacman -Q dolphin.*pacman -Rns --noconfirm dolphin' "$(cat post-install.sh)"
 fm=$(hypr_file_manager <<<'local fileManager = "dolphin"')
 check "file manager is nautilus" 'local fileManager = "nautilus"' "$fm"
 check "file manager edit is idempotent" "$fm" "$(hypr_file_manager <<<"$fm")"
