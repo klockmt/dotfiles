@@ -38,7 +38,7 @@ PACKAGES=(
     # AI and dev tools
     claude-code claude-desktop opencode
     # the rest
-    profile-sync-daemon base-devel git rsync dkms
+    profile-sync-daemon base-devel git rsync dkms zenity
 )
 SYSTEM_UNITS=(
     snapper-cleanup.timer limine-snapper-sync.service btrfs-scrub.timer btrfs-balance.timer

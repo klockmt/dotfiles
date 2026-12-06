@@ -67,6 +67,7 @@ check_grep "super alone toggles wofi on release" \
 check "launcher edit is idempotent" "$res" "$(hypr_wofi <<<"$res")"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
+check_grep "zenity is in PACKAGES (sudo askpass window)" '^zenity$' "$(printf '%s\n' "${PACKAGES[@]}")"
 
 # Leftovers of the manual CachyOS installer in $HOME: removed only once [cachyos] is configured.
 lo=$(mktemp -d)
