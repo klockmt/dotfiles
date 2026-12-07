@@ -143,6 +143,7 @@ check_grep "waybar clock is 11px, same as the rest of the bar" '^    font-size: 
 check_grep "kitty font size is 8 pt (matches the 11px bar)" '^font_size 8$' "$(cat files/home/.config/kitty/kitty.conf)"
 check_grep "desktop fonts are 8 pt (matches the 11px bar)" 'JetBrainsMono Nerd Font Mono 8' "$(sed -n '/^setup_theme()/,/^}/p' post-install.sh)"
 check_grep "waybar base text is 11px" '^    font-size: 11px;$' "$(sed -n '1,8p' files/home/.config/waybar/style.css)"
+check_grep "waybar icons are 8px apart, the same unit as the bar-to-window gap" '^  "spacing": 8,$' "$(cat files/home/.config/waybar/config.jsonc)"
 check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd Font Mono' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar centre clock is white" '#clock \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
