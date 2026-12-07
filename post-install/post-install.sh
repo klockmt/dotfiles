@@ -38,7 +38,7 @@ PACKAGES=(
     # AI and dev tools
     claude-code claude-desktop opencode
     # the rest
-    profile-sync-daemon base-devel git rsync dkms zenity jq
+    profile-sync-daemon base-devel git rsync dkms zenity jq ttf-nerd-fonts-symbols
     # file manager for Super+E (replaces the Dolphin of the base install; see hypr_file_manager)
     nautilus
 )

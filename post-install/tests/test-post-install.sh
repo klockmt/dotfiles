@@ -119,7 +119,9 @@ check_grep "waybar left: audio module" '"modules-left": \[[^]]*"custom/audio"' "
 check_grep "waybar centre: clock" '"modules-center": \["clock"\]' "$(cat $wb)"
 check_grep "waybar right: cpu temp, ram, network, battery" '"modules-right": \[[^]]*"temperature", "memory", "network", "battery"\]' "$(cat $wb)"
 check_grep "waybar temperature reads the k10temp sensor by name" '"hwmon-by-name": "k10temp"' "$(cat $wb)"
-check_grep "waybar clock shows weekday, day, month and time" '"format": "\{:%a %d/%m %H:%M\}"' "$(cat $wb)"
+check_grep "waybar clock shows weekday, day, then a pipe and the time" '"format": "\{:%a %d \| %H:%M\}"' "$(cat $wb)"
+check_grep "waybar right side shows icons, not labels" '"format[a-z-]*": "(CPU|RAM|WiFi|LAN|BAT)' "$(cat $wb)" absent
+check_grep "waybar uses the nerd symbols font" 'Symbols Nerd Font' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar audio module runs the audio script" '"exec": "\$HOME/.local/bin/waybar-audio"' "$(cat $wb)"
 check "waybar audio script is executable" 0 "$([[ -x files/home/.local/bin/waybar-audio ]]; echo $?)"
 # Floating look: the bar is transparent and each group is a rounded pill.
@@ -127,23 +129,38 @@ check_grep "waybar bar floats with margins" '"margin-left": 12' "$(cat $wb)"
 check_grep "waybar bar window is transparent" 'window#waybar \{ *background-color: transparent;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
 check_grep "waybar groups are rounded pills" 'border-radius: 14px;' "$(cat files/home/.config/waybar/style.css)"
 
-# Audio script: fake wpctl, so the level bar and the mute state can be checked without a sound card.
+# Audio script: fake wpctl and pactl, so the icon for speaker, headphones and bluetooth is checked without hardware.
 fake=$(mktemp -d)
 cat > "$fake/wpctl" <<'EOF'
 #!/usr/bin/env bash
 case $1 in
     get-volume) echo "Volume: ${FAKE_VOL:-0.40}${FAKE_MUTE:-}" ;;
-    inspect) echo '    node.description = "Ryzen HD Audio Controller Analog Stereo"' ;;
+    inspect) echo "    node.name = \"${FAKE_NODE:-alsa_output.pci-0000_04_00.6.analog-stereo}\""
+             echo '    node.description = "Ryzen HD Audio Controller Analog Stereo"' ;;
 esac
 EOF
-chmod +x "$fake/wpctl"
+cat > "$fake/pactl" <<'EOF'
+#!/usr/bin/env bash
+case $1 in
+    get-default-sink) echo "alsa_output.default" ;;
+    list) printf 'Sink #1\n\tName: alsa_output.default\n\tActive Port: %s\n' "${FAKE_PORT:-analog-output-speaker}" ;;
+esac
+EOF
+chmod +x "$fake/wpctl" "$fake/pactl"
+i_spk=$''; i_hp=$''; i_bt=$''; i_mute=$''
 audio=$(PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "audio module names the output device" 'Ryzen HD Audio Controller Analog Stereo' "$audio"
-check_grep "audio module draws a 40% level bar" '████░░░░░░  40%' "$audio"
+check_grep "laptop speaker shows the speaker icon and the percentage" "\"text\":\"$i_spk  40%\"" "$audio"
+check_grep "audio module names the device in the tooltip" 'Ryzen HD Audio Controller Analog Stereo' "$audio"
+check_grep "audio module has no level bar" '█' "$audio" absent
 check_grep "audio module is not muted by default" '"class":""' "$audio"
+audio=$(FAKE_PORT=analog-output-headphones PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
+check_grep "wired headphones show the headphones icon" "\"text\":\"$i_hp  40%\"" "$audio"
+audio=$(FAKE_NODE=bluez_output.AA_BB_CC_DD_EE_FF.1 PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
+check_grep "bluetooth output shows the bluetooth icon" "\"text\":\"$i_bt  40%\"" "$audio"
 audio=$(FAKE_MUTE=' [MUTED]' PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "audio module marks mute" '"class":"muted"' "$audio"
+check_grep "audio module marks mute with the muted icon" "\"text\":\"$i_mute  40%\".*\"class\":\"muted\"" "$audio"
 rm -rf "$fake"
+check_grep "icon font is in PACKAGES" '^ttf-nerd-fonts-symbols$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "jq is in PACKAGES (audio module)" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
 wb_fixture=$'hl.on("hyprland.start", function ()\n  hl.exec_cmd("systemctl --user start hyprpolkitagent")\n  hl.exec_cmd("mako")\nend)'
 wb_hypr=$(hypr_waybar <<<"$wb_fixture")
