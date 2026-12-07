@@ -149,7 +149,9 @@ check_grep "kitty font size is 8 pt (matches the 11px bar)" '^font_size 8$' "$(c
 check_grep "desktop fonts are 8 pt (matches the 11px bar)" 'JetBrainsMono Nerd Font Mono 8' "$(sed -n '/^setup_theme()/,/^}/p' post-install.sh)"
 check_grep "waybar base text is 11px" '^    font-size: 11px;$' "$(sed -n '1,8p' files/home/.config/waybar/style.css)"
 check_grep "waybar icons are 8px apart, the same unit as the bar-to-window gap" '^  "spacing": 8,$' "$(cat files/home/.config/waybar/config.jsonc)"
-check_grep "waybar groups are full pills (round ends, no straight sides)" '^    border-radius: 999px;$' "$(sed -n '/^\.modules-left,/,/^}/p' files/home/.config/waybar/style.css)"
+check_grep "waybar bar is 24px tall, so the pills can be fully round" '^  "height": 24,$' "$(cat files/home/.config/waybar/config.jsonc)"
+check_grep "waybar groups use the window radius, 12px (half of 24px = fully round)" '^    border-radius: 12px;$' "$(sed -n '/^\.modules-left,/,/^}/p' files/home/.config/waybar/style.css)"
+check_grep "waybar groups are full pills (round ends, no straight sides)" '^    border-radius: 12px;$' "$(sed -n '/^\.modules-left,/,/^}/p' files/home/.config/waybar/style.css)"
 check_grep "waybar workspace buttons are full pills" '^    border-radius: 999px;$' "$(sed -n '/^#workspaces button {/,/}/p' files/home/.config/waybar/style.css)"
 check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd Font Mono' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
@@ -159,7 +161,7 @@ check "waybar audio script is executable" 0 "$([[ -x files/home/.local/bin/wayba
 # Floating look: the bar is transparent and each group is a rounded pill.
 check_grep "waybar bar floats with margins" '"margin-left": 12' "$(cat $wb)"
 check_grep "waybar bar window is transparent" 'window#waybar \{ *background-color: transparent;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
-check_grep "waybar groups are rounded pills" 'border-radius: 999px;' "$(cat files/home/.config/waybar/style.css)"
+check_grep "waybar groups are rounded pills" 'border-radius: 12px;' "$(cat files/home/.config/waybar/style.css)"
 
 # Audio script: fake wpctl and pactl, so the icon for speaker, headphones and bluetooth is checked without hardware.
 fake=$(mktemp -d)
