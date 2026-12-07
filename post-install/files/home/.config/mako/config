@@ -1,6 +1,6 @@
 # Palette: background #000000, text #ffffff, discrete border #595959, urgent #ff0000.
 # Spacing follows the rest of the rice: 2px border like the windows, 12px from the edge, 8px inside and between.
-font=JetBrainsMono Nerd Font Mono 8
+font=JetBrainsMono Nerd Font Mono 10
 background-color=#000000
 text-color=#ffffff
 border-color=#595959

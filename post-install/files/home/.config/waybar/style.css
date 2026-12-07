@@ -2,7 +2,7 @@
    Floating bar: the window is transparent, each group is a rounded black pill. */
 * {
     font-family: "JetBrainsMono Nerd Font Mono", monospace;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: bold;
     min-height: 0;
     border: none;
@@ -54,7 +54,7 @@ window#waybar {
 #clock {
     padding: 0 6px;
     color: #ffffff;
-    font-size: 11px;
+    font-size: 13px;
 }
 
 #custom-audio.muted,

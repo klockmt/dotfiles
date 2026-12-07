@@ -366,9 +366,9 @@ setup_theme() {
     else
         run gsettings set org.gnome.desktop.interface color-scheme prefer-dark || warn "gsettings failed (no session bus?)"
     fi
-    run gsettings set org.gnome.desktop.interface font-name "JetBrainsMono Nerd Font Mono 8" || warn "gsettings font failed"
+    run gsettings set org.gnome.desktop.interface font-name "JetBrainsMono Nerd Font Mono 10" || warn "gsettings font failed"
     run gsettings set org.gnome.desktop.interface cursor-size 12 || warn "gsettings cursor size failed"
-    run gsettings set org.gnome.desktop.interface monospace-font-name "JetBrainsMono Nerd Font Mono 8" || warn "gsettings monospace font failed"
+    run gsettings set org.gnome.desktop.interface monospace-font-name "JetBrainsMono Nerd Font Mono 10" || warn "gsettings monospace font failed"
 }
 
 setup_shell() {
@@ -434,9 +434,9 @@ hypr_compact() {
     sed 's/^\(\s*\)hl\.exec_cmd("waybar")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-compact-workspaces")/' <<<"$src"
 }
 
-# hypr_scale < hyprland.lua: monitor scale 1 ("auto" picks 1.5 on a 1920x1200 15" panel, which looks zoomed).
+# hypr_scale < hyprland.lua: monitor scale 1.25 ("auto" picks 1.5 on a 1920x1200 15" panel, which looks zoomed).
 hypr_scale() {
-    sed 's/^\(\s*\)scale    = "auto",$/\1scale    = 1,/'
+    sed 's/^\(\s*\)scale    = .*,$/\1scale    = 1.25,/'
 }
 
 # hypr_touchpad_scroll < hyprland.lua: touchpad natural scroll on (inverted direction).

@@ -133,7 +133,7 @@ check_grep "palette: hyprlock fail colour is red" '^ *fail_color = rgb\(ff0000\)
 check_grep "palette: kitty text is white" '^foreground #ffffff$' "$(cat files/home/.config/kitty/kitty.conf)"
 # Corner radius: Apple-style concentric corners, outer 12px and inner 8px (inner = outer minus the 4px padding).
 check_grep "notifications: 2px border like the windows" '^border-size=2$' "$(cat files/home/.config/mako/config)"
-check_grep "notifications: font is JetBrains Mono Nerd Font Mono 8" '^font=JetBrainsMono Nerd Font Mono 8$' "$(cat files/home/.config/mako/config)"
+check_grep "notifications: font is JetBrains Mono Nerd Font Mono 10" '^font=JetBrainsMono Nerd Font Mono 10$' "$(cat files/home/.config/mako/config)"
 check_grep "notifications: 12px from the screen edge, like the windows" '^outer-margin=12$' "$(cat files/home/.config/mako/config)"
 check_grep "notifications: 8px padding and gap between them" '^padding=8$' "$(cat files/home/.config/mako/config)"
 check_grep "notifications: 8px gap between stacked notifications" '^margin=8$' "$(cat files/home/.config/mako/config)"
@@ -157,7 +157,8 @@ ts=$(hypr_touchpad_scroll <<<'            natural_scroll = false,')
 check_grep "touchpad: natural scroll on (inverted)" '^            natural_scroll = true,$' "$ts"
 check "touchpad: applying twice changes nothing" "$ts" "$(hypr_touchpad_scroll <<<"$ts")"
 sc=$(hypr_scale <<<'    scale    = "auto",')
-check "scale: monitor scale is 1, no zoom" '    scale    = 1,' "$sc"
+check "scale: monitor scale is 1.25" '    scale    = 1.25,' "$sc"
+check "scale: an already-applied value is updated" '    scale    = 1.25,' "$(hypr_scale <<<'    scale    = 1,')"
 check "scale: applying twice changes nothing" "$sc" "$(hypr_scale <<<"$sc")"
 check "cursor: applying twice adds the block once" "$cur" "$(printf '%s\n' "$cur" | hypr_cursor)"
 check "spacing: gap edit is idempotent" "$gp" "$(hypr_gaps <<<"$gp")"
@@ -181,10 +182,10 @@ check_grep "waybar clock shows weekday, day and time, no pipe" '"format": "\{:%a
 check_grep "waybar active workspace is white, not blue" '#workspaces button\.active \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
 check_grep "waybar has no blue left on the workspace highlight" '#workspaces button\.active \{[^}]*#0088ff' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)" absent
 check_grep "waybar right side shows icons, not labels" '"format[a-z-]*": "(CPU|RAM|WiFi|LAN|BAT)' "$(cat $wb)" absent
-check_grep "waybar clock is 11px, same as the rest of the bar" '^    font-size: 11px;$' "$(sed -n '/^#clock/,/}/p' files/home/.config/waybar/style.css)"
-check_grep "kitty font size is 8 pt (matches the 11px bar)" '^font_size 8$' "$(cat files/home/.config/kitty/kitty.conf)"
-check_grep "desktop fonts are 8 pt (matches the 11px bar)" 'JetBrainsMono Nerd Font Mono 8' "$(sed -n '/^setup_theme()/,/^}/p' post-install.sh)"
-check_grep "waybar base text is 11px" '^    font-size: 11px;$' "$(sed -n '1,8p' files/home/.config/waybar/style.css)"
+check_grep "waybar clock is 13px, same as the rest of the bar" '^    font-size: 13px;$' "$(sed -n '/^#clock/,/}/p' files/home/.config/waybar/style.css)"
+check_grep "kitty font size is 10 pt (matches the 13px bar)" '^font_size 10$' "$(cat files/home/.config/kitty/kitty.conf)"
+check_grep "desktop fonts are 10 pt (matches the 13px bar)" 'JetBrainsMono Nerd Font Mono 10' "$(sed -n '/^setup_theme()/,/^}/p' post-install.sh)"
+check_grep "waybar base text is 13px" '^    font-size: 13px;$' "$(sed -n '1,8p' files/home/.config/waybar/style.css)"
 check_grep "waybar icons are 6px apart" '^  "spacing": 6,$' "$(cat files/home/.config/waybar/config.jsonc)"
 check_grep "waybar bar is 24px tall, so the pills can be fully round" '^  "height": 24,$' "$(cat files/home/.config/waybar/config.jsonc)"
 check_grep "waybar groups use the window radius, 12px (half of 24px = fully round)" '^    border-radius: 12px;$' "$(sed -n '/^\.modules-left,/,/^}/p' files/home/.config/waybar/style.css)"
@@ -254,8 +255,8 @@ esac
 EOF
 chmod +x "$gs/gsettings"
 PATH="$gs:$PATH" bash -c 'source ./post-install.sh; setup_theme' >/dev/null 2>&1
-check_grep "theme: font set even when prefer-dark is already on" 'font-name JetBrainsMono Nerd Font Mono 8' "$(cat "$gslog" 2>/dev/null)"
-check_grep "theme: monospace font set even when prefer-dark is already on" 'monospace-font-name JetBrainsMono Nerd Font Mono 8' "$(cat "$gslog" 2>/dev/null)"
+check_grep "theme: font set even when prefer-dark is already on" 'font-name JetBrainsMono Nerd Font Mono 10' "$(cat "$gslog" 2>/dev/null)"
+check_grep "theme: monospace font set even when prefer-dark is already on" 'monospace-font-name JetBrainsMono Nerd Font Mono 10' "$(cat "$gslog" 2>/dev/null)"
 rm -rf "$gs"
 check_grep "jq is in PACKAGES (audio module)" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
 
