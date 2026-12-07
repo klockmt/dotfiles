@@ -131,6 +131,11 @@ check "spacing: an already-applied table is updated to the new value" "        g
 cur=$(printf 'hl.env("X", "1")\n' | hypr_cursor)
 check_grep "cursor: hides after 2s of inactivity" 'inactive_timeout = 2' "$cur"
 check_grep "cursor: hides while typing" 'hide_on_key_press = true' "$cur"
+cs=$(hypr_cursor_size <<<$'hl.env("XCURSOR_SIZE", "24")\nhl.env("HYPRCURSOR_SIZE", "24")')
+check_grep "cursor size: xcursor 12px" '^hl\.env\("XCURSOR_SIZE", "12"\)$' "$cs"
+check_grep "cursor size: hyprcursor 12px" '^hl\.env\("HYPRCURSOR_SIZE", "12"\)$' "$cs"
+check_grep "cursor size: GTK cursor is 12" 'cursor-size 12' "$(sed -n '/^setup_theme()/,/^}/p' post-install.sh)"
+check "cursor size: applying twice changes nothing" "$cs" "$(hypr_cursor_size <<<"$cs")"
 check "cursor: applying twice adds the block once" "$cur" "$(printf '%s\n' "$cur" | hypr_cursor)"
 check "spacing: gap edit is idempotent" "$gp" "$(hypr_gaps <<<"$gp")"
 check_grep "radius: wofi window uses 12px" 'border-radius: 12px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"

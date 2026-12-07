@@ -367,6 +367,7 @@ setup_theme() {
         run gsettings set org.gnome.desktop.interface color-scheme prefer-dark || warn "gsettings failed (no session bus?)"
     fi
     run gsettings set org.gnome.desktop.interface font-name "JetBrainsMono Nerd Font Mono 8" || warn "gsettings font failed"
+    run gsettings set org.gnome.desktop.interface cursor-size 12 || warn "gsettings cursor size failed"
     run gsettings set org.gnome.desktop.interface monospace-font-name "JetBrainsMono Nerd Font Mono 8" || warn "gsettings monospace font failed"
 }
 
@@ -433,6 +434,12 @@ hypr_compact() {
     sed 's/^\(\s*\)hl\.exec_cmd("waybar")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-compact-workspaces")/' <<<"$src"
 }
 
+# hypr_cursor_size < hyprland.lua: cursor 12px (XCURSOR_SIZE and HYPRCURSOR_SIZE).
+hypr_cursor_size() {
+    sed -e 's/^\(\s*hl\.env("XCURSOR_SIZE", \)"[0-9]*")$/\1"12")/' \
+        -e 's/^\(\s*hl\.env("HYPRCURSOR_SIZE", \)"[0-9]*")$/\1"12")/'
+}
+
 # hypr_cursor < hyprland.lua: hide the pointer after 2s of rest and while typing; moving the mouse shows it again.
 # Appends a cursor block once; the file has none by default.
 hypr_cursor() {
@@ -493,7 +500,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {
