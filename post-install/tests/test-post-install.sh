@@ -136,8 +136,10 @@ check_grep "waybar clock shows weekday, day and time, no pipe" '"format": "\{:%a
 check_grep "waybar active workspace is white, not blue" '#workspaces button\.active \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
 check_grep "waybar has no blue left on the workspace highlight" '#workspaces button\.active \{[^}]*#0088ff' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)" absent
 check_grep "waybar right side shows icons, not labels" '"format[a-z-]*": "(CPU|RAM|WiFi|LAN|BAT)' "$(cat $wb)" absent
+check_grep "waybar clock is 12px, same as the rest of the bar" '^    font-size: 12px;$' "$(sed -n '/^#clock/,/}/p' files/home/.config/waybar/style.css)"
+check_grep "kitty font size is 12" '^font_size 12$' "$(cat files/home/.config/kitty/kitty.conf)"
+check_grep "desktop fonts are 12" 'JetBrainsMono Nerd Font Mono 12' "$(sed -n '/^setup_theme()/,/^}/p' post-install.sh)"
 check_grep "waybar base text is 12px" '^    font-size: 12px;$' "$(sed -n '1,8p' files/home/.config/waybar/style.css)"
-check_grep "waybar clock is 13px" '^    font-size: 13px;$' "$(sed -n '/^#clock/,/}/p' files/home/.config/waybar/style.css)"
 check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd Font Mono' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar centre clock is white" '#clock \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
