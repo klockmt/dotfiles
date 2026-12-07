@@ -150,7 +150,7 @@ check_grep "desktop fonts are 8 pt (matches the 11px bar)" 'JetBrainsMono Nerd F
 check_grep "waybar base text is 11px" '^    font-size: 11px;$' "$(sed -n '1,8p' files/home/.config/waybar/style.css)"
 check_grep "waybar icons are 8px apart, the same unit as the bar-to-window gap" '^  "spacing": 8,$' "$(cat files/home/.config/waybar/config.jsonc)"
 check_grep "waybar groups are full pills (round ends, no straight sides)" '^    border-radius: 999px;$' "$(sed -n '/^\.modules-left,/,/^}/p' files/home/.config/waybar/style.css)"
-check_grep "waybar active workspace is a full pill" '^    border-radius: 999px;$' "$(sed -n '/^#workspaces button\.active/,/}/p' files/home/.config/waybar/style.css)"
+check_grep "waybar workspace buttons are full pills" '^    border-radius: 999px;$' "$(sed -n '/^#workspaces button {/,/}/p' files/home/.config/waybar/style.css)"
 check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd Font Mono' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar centre clock is white" '#clock \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
@@ -159,7 +159,7 @@ check "waybar audio script is executable" 0 "$([[ -x files/home/.local/bin/wayba
 # Floating look: the bar is transparent and each group is a rounded pill.
 check_grep "waybar bar floats with margins" '"margin-left": 12' "$(cat $wb)"
 check_grep "waybar bar window is transparent" 'window#waybar \{ *background-color: transparent;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
-check_grep "waybar groups are rounded pills" 'border-radius: 14px;' "$(cat files/home/.config/waybar/style.css)"
+check_grep "waybar groups are rounded pills" 'border-radius: 999px;' "$(cat files/home/.config/waybar/style.css)"
 
 # Audio script: fake wpctl and pactl, so the icon for speaker, headphones and bluetooth is checked without hardware.
 fake=$(mktemp -d)
