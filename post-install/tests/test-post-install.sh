@@ -66,6 +66,7 @@ check_grep "super alone toggles wofi on release" \
     '^hl\.bind\("Super_L", hl\.dsp\.exec_cmd\("pkill wofi \|\| wofi --show drun"\), \{ release = true \}\)$' "$res"
 check "launcher edit is idempotent" "$res" "$(hypr_wofi <<<"$res")"
 check_grep "fish: CachyOS fish config is in PACKAGES" '^cachyos-fish-config$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "fish: c alias clears the screen and shows fastfetch" "^alias c='clear && fastfetch'\$" "$(cat files/home/.config/fish/config.fish)"
 check_grep "fish: user config loads the CachyOS config" '^source /usr/share/cachyos-fish-config/cachyos-config\.fish$' "$(cat files/home/.config/fish/config.fish)"
 check_grep "fastfetch: logo comes from the Pictures folder, not a hardcoded home path" '"source": "~/Pictures/fastfetch/\*\.jpeg"' "$(cat files/home/.config/fastfetch/config.jsonc)"
 check "fastfetch: no hardcoded /home/ path in the config" "" "$(grep -c '/home/' files/home/.config/fastfetch/config.jsonc | grep -v '^0$' || true)"

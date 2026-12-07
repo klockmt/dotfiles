@@ -3,3 +3,5 @@
 source /usr/share/cachyos-fish-config/cachyos-config.fish
 
 # Overrides of the CachyOS greeting go here.
+
+alias c='clear && fastfetch'
