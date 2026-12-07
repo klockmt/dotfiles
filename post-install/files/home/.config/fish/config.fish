@@ -31,13 +31,10 @@ function __ff_frame
     end
 end
 
-# c: clear the screen and show fastfetch. The logo is 40% of the terminal width, capped at 40 columns,
-# and the frames fill the rest of the width. The config is filled in each run from a temporary copy.
-function c --description 'clear and show fastfetch, sized to the terminal'
-    set -l logo (math --scale=0 "$COLUMNS * 2 / 5")
-    if test $logo -gt 40
-        set logo 40
-    end
+# Shows fastfetch with the frames built from the terminal width. The logo is always 40 columns.
+# The config keeps @HW_TOP@-style placeholders; this fills them in a temporary copy on each run.
+function __ff_run
+    set -l logo 40
     set -l text (math --scale=0 "$COLUMNS - $logo - 4")
     set -l content (string collect < ~/.config/fastfetch/config.jsonc)
     set content (string replace -a '@HW_TOP@' (__ff_frame top $text Hardware) -- $content)
@@ -46,7 +43,17 @@ function c --description 'clear and show fastfetch, sized to the terminal'
     set content (string replace -a '@SW_BOTTOM@' (__ff_frame bottom $text) -- $content)
     set -l cfg (mktemp --suffix=.jsonc)
     printf '%s\n' $content > $cfg
-    clear
     fastfetch -c $cfg --logo-width $logo $argv
     rm -f $cfg
+end
+
+# c: clear the screen and show fastfetch.
+function c --description 'clear and show fastfetch, sized to the terminal'
+    clear
+    __ff_run
+end
+
+# Login greeting (replaces the CachyOS one) uses the same frames, so no placeholders show.
+function fish_greeting
+    __ff_run
 end

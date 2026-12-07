@@ -74,7 +74,8 @@ check_grep "fastfetch: logo is drawn with the kitty graphics protocol" '"type": 
 check_grep "fastfetch: no fixed-width frame text in the config (frames come from the terminal width)" '┌' "$(cat files/home/.config/fastfetch/config.jsonc)" absent
 check_grep "fastfetch frames: hardware frame placeholders" '@HW_TOP@' "$(cat files/home/.config/fastfetch/config.jsonc)"
 check_grep "fastfetch frames: software frame placeholders" '@SW_BOTTOM@' "$(cat files/home/.config/fastfetch/config.jsonc)"
-check_grep "c: logo is capped at 40 columns" 'logo -gt 40' "$(cat files/home/.config/fish/config.fish)"
+check_grep "logo is always 40 columns" 'set -l logo 40' "$(cat files/home/.config/fish/config.fish)"
+check_grep "fish greeting builds the same frames (no raw placeholders on login)" '^function fish_greeting' "$(cat files/home/.config/fish/config.fish)"
 check_grep "c: frames are built from the terminal width" '__ff_frame top' "$(cat files/home/.config/fish/config.fish)"
 check "fastfetch: no hardcoded /home/ path in the config" "" "$(grep -c '/home/' files/home/.config/fastfetch/config.jsonc | grep -v '^0$' || true)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
