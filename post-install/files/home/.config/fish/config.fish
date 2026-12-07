@@ -35,7 +35,7 @@ end
 # The config keeps @HW_TOP@-style placeholders; this fills them in a temporary copy on each run.
 function __ff_run
     set -l logo 40
-    set -l text (math --scale=0 "$COLUMNS - $logo - 4")
+    set -l text (math --scale=0 "$COLUMNS - $logo - 12")
     set -l content (string collect < ~/.config/fastfetch/config.jsonc)
     set content (string replace -a '@HW_TOP@' (__ff_frame top $text Hardware) -- $content)
     set content (string replace -a '@HW_BOTTOM@' (__ff_frame bottom $text) -- $content)
