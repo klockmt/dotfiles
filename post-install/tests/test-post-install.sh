@@ -105,7 +105,7 @@ oled=$(hypr_oled <<<"$oled_fixture")
 check_grep "hypr: focused border is the white-to-blue gradient" 'active_border   = \{ colors = \{"rgba\(ffffffff\)", "rgba\(0088ffff\)"\}, angle = 45 \},' "$oled"
 check_grep "hypr: unfocused border is the discrete grey" 'inactive_border = "rgba\(595959ff\)",' "$oled"
 check "hypr: a second run keeps the palette" "$oled" "$(hypr_oled <<<"$oled")"
-check_grep "palette: alert red reaches mako critical (urgency=critical is the mako criteria)" '^\[urgency=critical\]$' "$(cat post-install/files/home/.config/mako/config)"
+check_grep "palette: alert red reaches mako critical (urgency=critical is the mako criteria)" '^\[urgency=critical\]$' "$(cat files/home/.config/mako/config)"
 check_grep "palette: alert red reaches mako urgent border" '^border-color=#ff0000$' "$(cat files/home/.config/mako/config)"
 check_grep "palette: hyprlock fail colour is red" '^ *fail_color = rgb\(ff0000\)' "$(cat files/home/.config/hypr/hyprlock.conf)"
 check_grep "palette: kitty text is white" '^foreground #ffffff$' "$(cat files/home/.config/kitty/kitty.conf)"
