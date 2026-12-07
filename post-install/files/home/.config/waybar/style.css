@@ -1,26 +1,39 @@
-/* Palette: background #000000, text #ffffff, accent #0088ff, discrete #595959, alert #ff0000. */
+/* Palette: background #000000, text #ffffff, accent #0088ff, discrete #595959, alert #ff0000.
+   Floating bar: the window is transparent, each group is a rounded black pill. */
 * {
     font-family: sans-serif;
     font-size: 13px;
+    font-weight: bold;
     min-height: 0;
     border: none;
     border-radius: 0;
 }
 
 window#waybar {
-    background-color: #000000;
+    background-color: transparent;
     color: #ffffff;
-    border-bottom: 1px solid #595959;
+}
+
+.modules-left,
+.modules-center,
+.modules-right {
+    background-color: #000000;
+    border: 1px solid #595959;
+    border-radius: 14px;
+    padding: 0 6px;
 }
 
 #workspaces button {
-    padding: 0 8px;
+    padding: 0 7px;
+    margin: 4px 0;
+    border-radius: 10px;
     color: #595959;
     background: transparent;
 }
 
 #workspaces button.active {
     color: #0088ff;
+    background-color: #111111;
 }
 
 #workspaces button.urgent {
@@ -28,16 +41,18 @@ window#waybar {
 }
 
 #custom-audio,
-#clock,
 #temperature,
 #memory,
 #network,
 #battery {
     padding: 0 10px;
+    color: #ffffff;
 }
 
 #clock {
-    font-weight: bold;
+    padding: 0 16px;
+    color: #0088ff;
+    font-size: 14px;
 }
 
 #custom-audio.muted,

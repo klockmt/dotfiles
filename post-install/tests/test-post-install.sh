@@ -122,6 +122,10 @@ check_grep "waybar temperature reads the k10temp sensor by name" '"hwmon-by-name
 check_grep "waybar clock shows weekday, day, month and time" '"format": "\{:%a %d/%m %H:%M\}"' "$(cat $wb)"
 check_grep "waybar audio module runs the audio script" '"exec": "\$HOME/.local/bin/waybar-audio"' "$(cat $wb)"
 check "waybar audio script is executable" 0 "$([[ -x files/home/.local/bin/waybar-audio ]]; echo $?)"
+# Floating look: the bar is transparent and each group is a rounded pill.
+check_grep "waybar bar floats with margins" '"margin-left": 12' "$(cat $wb)"
+check_grep "waybar bar window is transparent" 'window#waybar \{ *background-color: transparent;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
+check_grep "waybar groups are rounded pills" 'border-radius: 14px;' "$(cat files/home/.config/waybar/style.css)"
 
 # Audio script: fake wpctl, so the level bar and the mute state can be checked without a sound card.
 fake=$(mktemp -d)
