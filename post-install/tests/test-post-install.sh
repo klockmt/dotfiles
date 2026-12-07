@@ -67,6 +67,8 @@ check_grep "super alone toggles wofi on release" \
 check "launcher edit is idempotent" "$res" "$(hypr_wofi <<<"$res")"
 check_grep "fish: CachyOS fish config is in PACKAGES" '^cachyos-fish-config$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fish: user config loads the CachyOS config" '^source /usr/share/cachyos-fish-config/cachyos-config\.fish$' "$(cat files/home/.config/fish/config.fish)"
+check_grep "fastfetch: logo comes from the Pictures folder, not a hardcoded home path" '"source": "~/Pictures/fastfetch/\*\.jpeg"' "$(cat files/home/.config/fastfetch/config.jsonc)"
+check "fastfetch: no hardcoded /home/ path in the config" "" "$(grep -c '/home/' files/home/.config/fastfetch/config.jsonc | grep -v '^0$' || true)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
 check_grep "zenity is in PACKAGES (sudo askpass window)" '^zenity$' "$(printf '%s\n' "${PACKAGES[@]}")"
