@@ -122,6 +122,8 @@ check_grep "waybar temperature reads the k10temp sensor by name" '"hwmon-by-name
 check_grep "waybar clock shows weekday, day, then a pipe and the time" '"format": "\{:%a %d \| %H:%M\}"' "$(cat $wb)"
 check_grep "waybar right side shows icons, not labels" '"format[a-z-]*": "(CPU|RAM|WiFi|LAN|BAT)' "$(cat $wb)" absent
 check_grep "waybar uses the nerd symbols font" 'Symbols Nerd Font' "$(cat files/home/.config/waybar/style.css)"
+check_grep "waybar text uses the terminal font (Nimbus Mono PS)" '^ *font-family: "Nimbus Mono PS", "Symbols Nerd Font", monospace;' "$(cat files/home/.config/waybar/style.css)"
+check_grep "waybar centre clock is white" '#clock \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
 check_grep "waybar audio module runs the audio script" '"exec": "\$HOME/.local/bin/waybar-audio"' "$(cat $wb)"
 check "waybar audio script is executable" 0 "$([[ -x files/home/.local/bin/waybar-audio ]]; echo $?)"
 # Floating look: the bar is transparent and each group is a rounded pill.
