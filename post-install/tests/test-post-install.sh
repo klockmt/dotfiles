@@ -78,7 +78,7 @@ check "file manager edit is idempotent" "$fm" "$(hypr_file_manager <<<"$fm")"
 
 # Keybinds: the KEYBINDINGS section is replaced by the COSMIC layout; the rest of the file is kept.
 kb_fixture=$'local terminal = "kitty"\n---------------------\n---- KEYBINDINGS ----\n---------------------\nhl.bind("OLD_BIND", x)\n\n\n--------------------------------\n---- WINDOWS AND WORKSPACES ----\n--------------------------------\nkeep me\nhl.bind("Super_L", old, { release = true })'
-kb=$(hypr_keybinds files/home/.config/hypr/keybinds.lua <<<"$kb_fixture")
+kb=$(hypr_keybinds files/hypr/keybinds.lua <<<"$kb_fixture")
 check_grep "keybinds: old binds replaced" 'OLD_BIND' "$kb" absent
 check_grep "keybinds: windows section kept" '^keep me$' "$kb"
 check_grep "keybinds: Super+T opens terminal" '\+ T", hl\.dsp\.exec_cmd\(terminal\)' "$kb"
@@ -87,7 +87,28 @@ check_grep "keybinds: Super+M maximizes (COSMIC)" '\+ M", hl\.dsp\.window\.fulls
 check_grep "keybinds: Super+Esc locks with hyprlock" 'hyprlock' "$kb"
 check_grep "keybinds: Super+Ctrl+left goes to previous workspace" 'CTRL \+ left", +hl\.dsp\.focus\(\{ workspace = "e-1" \}\)' "$kb"
 check "keybinds: Super_L launcher kept exactly once" 1 "$(grep -c '"Super_L"' <<<"$kb")"
-check "keybinds: applying twice changes nothing" "$kb" "$(hypr_keybinds files/home/.config/hypr/keybinds.lua <<<"$kb")"
+check "keybinds: applying twice changes nothing" "$kb" "$(hypr_keybinds files/hypr/keybinds.lua <<<"$kb")"
+
+# OLED theme: pure black everywhere, dark GTK. Files live in files/home/.config and are copied by install_user_files.
+for f in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-3.0/settings.ini gtk-4.0/settings.ini kitty/kitty.conf mako/config wofi/style.css hypr/hyprlock.conf; do
+    check "theme ships $f" 0 "$([[ -f files/home/.config/$f ]]; echo $?)"
+done
+check_grep "gtk4 windows are black" '@define-color window_bg_color #000000;' "$(cat files/home/.config/gtk-4.0/gtk.css)"
+check_grep "gtk3 windows are black" '@define-color window_bg_color #000000;' "$(cat files/home/.config/gtk-3.0/gtk.css)"
+check_grep "gtk prefers dark" '^gtk-application-prefer-dark-theme=1$' "$(cat files/home/.config/gtk-4.0/settings.ini)"
+check_grep "kitty background is black" '^background #000000$' "$(cat files/home/.config/kitty/kitty.conf)"
+check_grep "mako background is black" '^background-color=#000000' "$(cat files/home/.config/mako/config)"
+check_grep "hyprlock background is black" '^ *color = rgb\(000000\)' "$(cat files/home/.config/hypr/hyprlock.conf)"
+oled_fixture=$'    misc = {\n        disable_hyprland_logo   = true, -- If true\n    },\n    general = {\n        col = {\n            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },\n            inactive_border = "rgba(595959aa)",\n        },\n    },'
+oled=$(hypr_oled <<<"$oled_fixture")
+check_grep "hypr: active border is grey, not the blue gradient" 'active_border   = "rgba\(333333ff\)"' "$oled"
+check_grep "hypr: inactive border is black" 'inactive_border = "rgba\(000000ff\)"' "$oled"
+check_grep "hypr: desktop background is black" '^ +background_color = "rgba\(000000ff\)",$' "$oled"
+check "hypr: oled edit is idempotent" "$oled" "$(hypr_oled <<<"$oled")"
+th=$(mktemp -d)
+HOME="$th" bash -c 'source ./post-install.sh; install_user_files' >/dev/null 2>&1
+check "theme files copied into a fresh home" 0 "$(test -f "$th/.config/gtk-4.0/gtk.css" && test -f "$th/.config/hypr/hyprlock.conf"; echo $?)"
+rm -rf "$th"
 check "askpass ships in the repo, executable" 0 \
     "$([[ -x files/home/.local/bin/askpass-zenity ]]; echo $?)"
 check_grep "askpass runs zenity for the password" '^exec zenity --password' "$(cat files/home/.local/bin/askpass-zenity)"

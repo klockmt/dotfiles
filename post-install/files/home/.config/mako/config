@@ -1,0 +1,7 @@
+# OLED: black notifications with a thin grey edge.
+background-color=#000000
+text-color=#e6e6e6
+border-color=#333333
+border-size=1
+border-radius=8
+default-timeout=5000

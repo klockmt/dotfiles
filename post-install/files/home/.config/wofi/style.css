@@ -1,0 +1,31 @@
+/* OLED: black launcher. */
+window {
+    background-color: #000000;
+    border: 1px solid #222222;
+    border-radius: 10px;
+}
+#input {
+    margin: 8px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 6px;
+    background-color: #111111;
+    color: #e6e6e6;
+}
+#inner-box, #outer-box {
+    margin: 4px;
+    padding: 4px;
+    border: none;
+    background-color: #000000;
+}
+#entry {
+    padding: 6px;
+    border-radius: 6px;
+    background-color: transparent;
+}
+#entry:selected, #entry:hover {
+    background-color: #1a1a1a;
+}
+#text {
+    color: #e6e6e6;
+}
