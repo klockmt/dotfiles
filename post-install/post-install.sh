@@ -366,8 +366,8 @@ setup_theme() {
     else
         run gsettings set org.gnome.desktop.interface color-scheme prefer-dark || warn "gsettings failed (no session bus?)"
     fi
-    run gsettings set org.gnome.desktop.interface font-name "JetBrainsMono Nerd Font Mono 9" || warn "gsettings font failed"
-    run gsettings set org.gnome.desktop.interface monospace-font-name "JetBrainsMono Nerd Font Mono 9" || warn "gsettings monospace font failed"
+    run gsettings set org.gnome.desktop.interface font-name "JetBrainsMono Nerd Font Mono 8" || warn "gsettings font failed"
+    run gsettings set org.gnome.desktop.interface monospace-font-name "JetBrainsMono Nerd Font Mono 8" || warn "gsettings monospace font failed"
 }
 
 setup_shell() {
