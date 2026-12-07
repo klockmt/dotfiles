@@ -110,6 +110,11 @@ check_grep "palette: alert red reaches mako urgent border" '^border-color=#ff000
 check_grep "palette: hyprlock fail colour is red" '^ *fail_color = rgb\(ff0000\)' "$(cat files/home/.config/hypr/hyprlock.conf)"
 check_grep "palette: kitty text is white" '^foreground #ffffff$' "$(cat files/home/.config/kitty/kitty.conf)"
 # Corner radius: Apple-style concentric corners, outer 12px and inner 8px (inner = outer minus the 4px padding).
+check_grep "notifications: 2px border like the windows" '^border-size=2$' "$(cat files/home/.config/mako/config)"
+check_grep "notifications: font is JetBrains Mono Nerd Font Mono 8" '^font=JetBrainsMono Nerd Font Mono 8$' "$(cat files/home/.config/mako/config)"
+check_grep "notifications: 12px from the screen edge, like the windows" '^default-offset=12$' "$(cat files/home/.config/mako/config)"
+check_grep "notifications: 8px padding and gap between them" '^padding=8$' "$(cat files/home/.config/mako/config)"
+check_grep "notifications: 8px gap between stacked notifications" '^margin=8$' "$(cat files/home/.config/mako/config)"
 check_grep "radius: mako notifications use 12px" '^border-radius=12$' "$(cat files/home/.config/mako/config)"
 # Spacing: windows slightly closer together (4px), and the outer gap matches the bar edges (12px sides).
 gp=$(hypr_gaps <<<$'        gaps_in  = 5,\n        gaps_out = 20,')
