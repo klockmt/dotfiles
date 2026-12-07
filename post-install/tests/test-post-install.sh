@@ -66,12 +66,16 @@ check_grep "super alone toggles wofi on release" \
     '^hl\.bind\("Super_L", hl\.dsp\.exec_cmd\("pkill wofi \|\| wofi --show drun"\), \{ release = true \}\)$' "$res"
 check "launcher edit is idempotent" "$res" "$(hypr_wofi <<<"$res")"
 check_grep "fish: CachyOS fish config is in PACKAGES" '^cachyos-fish-config$' "$(printf '%s\n' "${PACKAGES[@]}")"
-check_grep "fish: c clears the screen and shows fastfetch with a logo sized to the terminal" 'fastfetch --logo-width' "$(cat files/home/.config/fish/config.fish)"
+check_grep "fish: c clears the screen and shows fastfetch with a logo sized to the terminal" 'fastfetch -c \$cfg --logo-width' "$(cat files/home/.config/fish/config.fish)"
 check_grep "fish: logo width comes from the terminal width (COLUMNS)" 'COLUMNS' "$(cat files/home/.config/fish/config.fish)" "$(cat files/home/.config/fish/config.fish)"
 check_grep "fish: user config loads the CachyOS config" '^source /usr/share/cachyos-fish-config/cachyos-config\.fish$' "$(cat files/home/.config/fish/config.fish)"
 check_grep "fastfetch: logo comes from the Pictures folder, not a hardcoded home path" '"source": "~/Pictures/fastfetch/\*\.png"' "$(cat files/home/.config/fastfetch/config.jsonc)"
 check_grep "fastfetch: logo is drawn with the kitty graphics protocol" '"type": "kitty-direct"' "$(cat files/home/.config/fastfetch/config.jsonc)"
-check_grep "fastfetch: no fixed-width frame lines (they do not follow the terminal width)" '"type": "custom"' "$(cat files/home/.config/fastfetch/config.jsonc)" absent
+check_grep "fastfetch: no fixed-width frame text in the config (frames come from the terminal width)" '┌' "$(cat files/home/.config/fastfetch/config.jsonc)" absent
+check_grep "fastfetch frames: hardware frame placeholders" '@HW_TOP@' "$(cat files/home/.config/fastfetch/config.jsonc)"
+check_grep "fastfetch frames: software frame placeholders" '@SW_BOTTOM@' "$(cat files/home/.config/fastfetch/config.jsonc)"
+check_grep "c: logo is capped at 40 columns" 'logo -gt 40' "$(cat files/home/.config/fish/config.fish)"
+check_grep "c: frames are built from the terminal width" '__ff_frame top' "$(cat files/home/.config/fish/config.fish)"
 check "fastfetch: no hardcoded /home/ path in the config" "" "$(grep -c '/home/' files/home/.config/fastfetch/config.jsonc | grep -v '^0$' || true)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent

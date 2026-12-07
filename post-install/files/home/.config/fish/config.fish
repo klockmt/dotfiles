@@ -4,8 +4,49 @@ source /usr/share/cachyos-fish-config/cachyos-config.fish
 
 # Overrides of the CachyOS greeting go here.
 
-# c: clear the screen and show fastfetch; the logo is 40% of the terminal width, so it grows and shrinks with the window.
-function c --description 'clear and show fastfetch, logo sized to the terminal'
-    set -l w (math --scale=0 "$COLUMNS * 2 / 5")
-    clear && fastfetch --logo-width $w $argv
+# One frame edge for the fastfetch config: top carries a label, bottom is plain. Width is the total columns.
+function __ff_frame
+    set -l mode $argv[1]
+    set -l width $argv[2]
+    set -l label $argv[3]
+    set -l esc '\\u001b[90m'
+    set -l inner (math --scale=0 "$width - 2")
+    if test $inner -lt 0
+        set inner 0
+    end
+    if test $mode = top
+        set -l lab " $label "
+        set -l rest (math --scale=0 "$inner - "(string length -- $lab))
+        if test $rest -lt 0
+            set rest 0
+        end
+        set -l left (math --scale=0 "$rest / 2")
+        set -l right (math --scale=0 "$rest - $left")
+        set -l ldash (string repeat -n $left '─')
+        set -l rdash (string repeat -n $right '─')
+        printf '%s┌%s%s%s┐\n' $esc "$ldash" $lab "$rdash"
+    else
+        set -l bdash (string repeat -n $inner '─')
+        printf '%s└%s┘\n' $esc "$bdash"
+    end
+end
+
+# c: clear the screen and show fastfetch. The logo is 40% of the terminal width, capped at 40 columns,
+# and the frames fill the rest of the width. The config is filled in each run from a temporary copy.
+function c --description 'clear and show fastfetch, sized to the terminal'
+    set -l logo (math --scale=0 "$COLUMNS * 2 / 5")
+    if test $logo -gt 40
+        set logo 40
+    end
+    set -l text (math --scale=0 "$COLUMNS - $logo - 4")
+    set -l content (string collect < ~/.config/fastfetch/config.jsonc)
+    set content (string replace -a '@HW_TOP@' (__ff_frame top $text Hardware) -- $content)
+    set content (string replace -a '@HW_BOTTOM@' (__ff_frame bottom $text) -- $content)
+    set content (string replace -a '@SW_TOP@' (__ff_frame top $text Software) -- $content)
+    set content (string replace -a '@SW_BOTTOM@' (__ff_frame bottom $text) -- $content)
+    set -l cfg (mktemp --suffix=.jsonc)
+    printf '%s\n' $content > $cfg
+    clear
+    fastfetch -c $cfg --logo-width $logo $argv
+    rm -f $cfg
 end

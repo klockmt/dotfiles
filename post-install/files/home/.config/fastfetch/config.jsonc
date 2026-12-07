@@ -8,66 +8,25 @@
       "top": 1,
       "left": 1
     }
-  },	
-   "modules": [
+  },
+  "modules": [
         "break",
-        {
-            "type": "host",
-            "key": " PC",
-            "keyColor": "#D9BC7C"
-	
-        },
-        {
-            "type": "cpu",
-            "key": "│ ├",
-            "showPeCoreCount": true,
-            "keyColor": "#D9BC7C"
-        },
-        {
-            "type": "gpu",
-            "key": "│ ├󰍛",
-            "keyColor": "#D9BC7C"
-        },
-        {
-            "type": "memory",
-            "key": "│ ├󰍛",
-            "keyColor": "#D9BC7C"
-        },
-        {
-            "type": "disk",
-            "key": "└ └",
-            "keyColor": "#D9BC7C"
-        },
-        {
-            "type": "os",
-            "key": " OS",
-            "keyColor": "#D9BC7C"
-        },
-        {
-            "type": "kernel",
-            "key": "│ ├",
-            "keyColor": "#D9BC7C"
-        },
-        {
-            "type": "packages",
-            "key": "│ ├󰏖",
-            "keyColor": "#D9BC7C"
-        },
-        {
-            "type": "shell",
-            "key": "│ ├",
-            "keyColor": "#D9BC7C"
-        },
-        {
-            "type": "de",
-            "key": "│ ├",
-            "keyColor": "#D9BC7C"
-        },
-        {
-            "type": "gpu",
-            "key": "└ └󰍛",
-            "format": "{3}",
-            "keyColor": "#D9BC7C"
-        },
-    ]
+        { "type": "custom", "format": "@HW_TOP@" },
+        { "type": "host", "key": " PC", "keyColor": "#D9BC7C" },
+        { "type": "cpu", "key": "│ ├", "showPeCoreCount": true, "keyColor": "#D9BC7C" },
+        { "type": "gpu", "key": "│ ├󰍛", "keyColor": "#D9BC7C" },
+        { "type": "memory", "key": "│ ├󰍛", "keyColor": "#D9BC7C" },
+        { "type": "disk", "key": "└ └", "keyColor": "#D9BC7C" },
+        { "type": "custom", "format": "@HW_BOTTOM@" },
+        "break",
+        { "type": "custom", "format": "@SW_TOP@" },
+        { "type": "os", "key": " OS", "keyColor": "#D9BC7C" },
+        { "type": "kernel", "key": "│ ├", "keyColor": "#D9BC7C" },
+        { "type": "packages", "key": "│ ├󰏖", "keyColor": "#D9BC7C" },
+        { "type": "shell", "key": "│ ├", "keyColor": "#D9BC7C" },
+        { "type": "de", "key": "│ ├", "keyColor": "#D9BC7C" },
+        { "type": "gpu", "key": "└ └󰍛", "format": "{3}", "keyColor": "#D9BC7C" },
+        { "type": "custom", "format": "@SW_BOTTOM@" },
+        "break"
+  ]
 }
