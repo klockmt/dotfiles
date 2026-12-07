@@ -197,8 +197,8 @@ esac
 EOF
 chmod +x "$gs/gsettings"
 PATH="$gs:$PATH" bash -c 'source ./post-install.sh; setup_theme' >/dev/null 2>&1
-check_grep "theme: font set even when prefer-dark is already on" 'font-name JetBrainsMono Nerd Font Mono 11' "$(cat "$gslog" 2>/dev/null)"
-check_grep "theme: monospace font set even when prefer-dark is already on" 'monospace-font-name JetBrainsMono Nerd Font Mono 11' "$(cat "$gslog" 2>/dev/null)"
+check_grep "theme: font set even when prefer-dark is already on" 'font-name JetBrainsMono Nerd Font Mono 12' "$(cat "$gslog" 2>/dev/null)"
+check_grep "theme: monospace font set even when prefer-dark is already on" 'monospace-font-name JetBrainsMono Nerd Font Mono 12' "$(cat "$gslog" 2>/dev/null)"
 rm -rf "$gs"
 check_grep "jq is in PACKAGES (audio module)" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
 
