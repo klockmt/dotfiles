@@ -65,6 +65,8 @@ check_grep "menu no longer names hyprlauncher" 'hyprlauncher' "$res" absent
 check_grep "super alone toggles wofi on release" \
     '^hl\.bind\("Super_L", hl\.dsp\.exec_cmd\("pkill wofi \|\| wofi --show drun"\), \{ release = true \}\)$' "$res"
 check "launcher edit is idempotent" "$res" "$(hypr_wofi <<<"$res")"
+check_grep "fish: CachyOS fish config is in PACKAGES" '^cachyos-fish-config$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "fish: user config loads the CachyOS config" '^source /usr/share/cachyos-fish-config/cachyos-config\.fish$' "$(cat files/home/.config/fish/config.fish)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
 check_grep "zenity is in PACKAGES (sudo askpass window)" '^zenity$' "$(printf '%s\n' "${PACKAGES[@]}")"

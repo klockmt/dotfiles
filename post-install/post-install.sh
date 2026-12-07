@@ -33,8 +33,8 @@ PACKAGES=(
     # Hyprland session helpers: polkit agent, notifications, bar, launcher, lock/idle, screenshots
     hyprpolkitagent mako libnotify waybar wofi hyprlock hypridle
     grim slurp wl-clipboard brightnessctl playerctl qt5-wayland qt6-wayland kitty
-    # shell and tools: fish is the login shell (see setup_shell); impala is the wifi TUI
-    fish zenith impala
+    # shell and tools: fish is the login shell (see setup_shell), with the CachyOS fish config; impala is the wifi TUI
+    fish cachyos-fish-config zenith impala
     # AI and dev tools
     claude-code claude-desktop opencode
     # the rest
