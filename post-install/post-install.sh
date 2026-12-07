@@ -433,6 +433,11 @@ hypr_compact() {
     sed 's/^\(\s*\)hl\.exec_cmd("waybar")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-compact-workspaces")/' <<<"$src"
 }
 
+# hypr_rounding < hyprland.lua: window corners 12px (Apple-style outer radius), set in the decoration block.
+hypr_rounding() {
+    sed 's/^\(\s*\)rounding       = 10,$/\1rounding       = 12,/'
+}
+
 # hypr_oled < hyprland.lua: palette for the desktop. Focused border: white-to-blue gradient;
 # unfocused border: #595959; desktop background: #000000. Rewrites the border lines whatever they held,
 # so a new palette replaces the old one. Adds background_color once.
@@ -471,7 +476,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {

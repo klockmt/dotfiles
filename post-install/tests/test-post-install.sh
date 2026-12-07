@@ -109,6 +109,13 @@ check_grep "palette: alert red reaches mako urgent" '^\[urgent\]$' "$(cat files/
 check_grep "palette: alert red reaches mako urgent border" '^border-color=#ff0000$' "$(cat files/home/.config/mako/config)"
 check_grep "palette: hyprlock fail colour is red" '^ *fail_color = rgb\(ff0000\)' "$(cat files/home/.config/hypr/hyprlock.conf)"
 check_grep "palette: kitty text is white" '^foreground #ffffff$' "$(cat files/home/.config/kitty/kitty.conf)"
+# Corner radius: Apple-style concentric corners, outer 12px and inner 8px (inner = outer minus the 4px padding).
+check_grep "radius: mako notifications use 12px" '^border-radius=12$' "$(cat files/home/.config/mako/config)"
+check_grep "radius: wofi window uses 12px" 'border-radius: 12px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"
+check_grep "radius: wofi input uses 8px (concentric)" '#input \{[^}]*border-radius: 8px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"
+rr=$(hypr_rounding <<<'        rounding       = 10,')
+check_grep "radius: hyprland windows use 12px" '^        rounding       = 12,$' "$rr"
+check "radius: hyprland rounding edit is idempotent" "$rr" "$(hypr_rounding <<<"$rr")"
 check_grep "palette: gtk accent is blue" '@define-color accent_bg_color #0088ff;' "$(cat files/home/.config/gtk-4.0/gtk.css)"
 
 # Waybar: top bar with workspaces + audio (left), clock (centre), CPU temp, RAM, network, battery (right).

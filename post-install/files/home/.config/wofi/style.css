@@ -2,13 +2,13 @@
 window {
     background-color: #000000;
     border: 1px solid #595959;
-    border-radius: 10px;
+    border-radius: 12px;
 }
 #input {
     margin: 8px;
     padding: 6px 10px;
     border: 1px solid #595959;
-    border-radius: 6px;
+    border-radius: 8px;
     background-color: #000000;
     color: #ffffff;
 }
@@ -20,7 +20,7 @@ window {
 }
 #entry {
     padding: 6px;
-    border-radius: 6px;
+    border-radius: 8px;
     background-color: transparent;
 }
 #entry:selected, #entry:hover {
