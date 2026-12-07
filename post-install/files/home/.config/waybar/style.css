@@ -1,7 +1,7 @@
 /* Palette: background #000000, text #ffffff, accent #0088ff, discrete #595959, alert #ff0000.
    Floating bar: the window is transparent, each group is a rounded black pill. */
 * {
-    font-family: "Nimbus Mono PS", "Symbols Nerd Font", monospace;
+    font-family: "JetBrainsMono Nerd Font Mono", monospace;
     font-size: 13px;
     font-weight: bold;
     min-height: 0;

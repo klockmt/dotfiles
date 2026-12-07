@@ -97,7 +97,7 @@ check_grep "gtk4 windows are black" '@define-color window_bg_color #000000;' "$(
 check_grep "gtk3 windows are black" '@define-color window_bg_color #000000;' "$(cat files/home/.config/gtk-3.0/gtk.css)"
 check_grep "gtk prefers dark" '^gtk-application-prefer-dark-theme=1$' "$(cat files/home/.config/gtk-4.0/settings.ini)"
 check_grep "kitty background is black" '^background #000000$' "$(cat files/home/.config/kitty/kitty.conf)"
-check_grep "kitty font is fixed to Nimbus Mono PS" '^font_family Nimbus Mono PS$' "$(cat files/home/.config/kitty/kitty.conf)"
+check_grep "kitty font is JetBrainsMono Nerd Font Mono" '^font_family JetBrainsMono Nerd Font Mono$' "$(cat files/home/.config/kitty/kitty.conf)"
 check_grep "mako background is black" '^background-color=#000000' "$(cat files/home/.config/mako/config)"
 check_grep "hyprlock background is black" '^ *color = rgb\(000000\)' "$(cat files/home/.config/hypr/hyprlock.conf)"
 oled_fixture=$'    misc = {\n        disable_hyprland_logo   = true, -- If true\n    },\n    general = {\n        col = {\n            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },\n            inactive_border = "rgba(595959aa)",\n        },\n    },'
@@ -122,8 +122,8 @@ check_grep "waybar right: cpu temp, ram, network, battery" '"modules-right": \[[
 check_grep "waybar temperature reads the k10temp sensor by name" '"hwmon-by-name": "k10temp"' "$(cat $wb)"
 check_grep "waybar clock shows weekday, day, then a pipe and the time" '"format": "\{:%a %d \| %H:%M\}"' "$(cat $wb)"
 check_grep "waybar right side shows icons, not labels" '"format[a-z-]*": "(CPU|RAM|WiFi|LAN|BAT)' "$(cat $wb)" absent
-check_grep "waybar uses the nerd symbols font" 'Symbols Nerd Font' "$(cat files/home/.config/waybar/style.css)"
-check_grep "waybar text uses the terminal font (Nimbus Mono PS)" '^ *font-family: "Nimbus Mono PS", "Symbols Nerd Font", monospace;' "$(cat files/home/.config/waybar/style.css)"
+check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd Font Mono' "$(cat files/home/.config/waybar/style.css)"
+check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar centre clock is white" '#clock \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
 check_grep "waybar audio module runs the audio script" '"exec": "\$HOME/.local/bin/waybar-audio"' "$(cat $wb)"
 check "waybar audio script is executable" 0 "$([[ -x files/home/.local/bin/waybar-audio ]]; echo $?)"
@@ -163,7 +163,25 @@ check_grep "bluetooth output shows the bluetooth icon" "\"text\":\"$i_bt  40%\""
 audio=$(FAKE_MUTE=' [MUTED]' PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
 check_grep "audio module marks mute with the muted icon" "\"text\":\"$i_mute  40%\".*\"class\":\"muted\"" "$audio"
 rm -rf "$fake"
-check_grep "icon font is in PACKAGES" '^ttf-nerd-fonts-symbols$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "JetBrains Mono Nerd Font is in PACKAGES" '^ttf-jetbrains-mono-nerd$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "Symbols Nerd Font is no longer in PACKAGES" '^ttf-nerd-fonts-symbols$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
+check_grep "system fonts default to JetBrains Mono Nerd Font (monospace)" '<family>JetBrainsMono Nerd Font Mono</family>' "$(cat files/home/.config/fontconfig/fonts.conf)"
+check_grep "system fonts: sans-serif also JetBrains Mono Nerd Font" '<family>JetBrainsMono Nerd Font Mono</family>' "$(sed -n '/sans-serif/,/<\/alias>/p' files/home/.config/fontconfig/fonts.conf)"
+check_grep "desktop font setting is JetBrains Mono Nerd Font" 'font-name .*JetBrainsMono Nerd Font Mono' "$(sed -n '/^setup_theme()/,/^}/p' post-install.sh)"
+# setup_theme with a fake gsettings that already reports prefer-dark: the font settings must still be written.
+gs=$(mktemp -d); gslog="$gs/calls"
+cat > "$gs/gsettings" <<EOF
+#!/usr/bin/env bash
+case \$1 in
+    get) echo "'prefer-dark'" ;;
+    set) echo "\$*" >> "$gslog" ;;
+esac
+EOF
+chmod +x "$gs/gsettings"
+PATH="$gs:$PATH" bash -c 'source ./post-install.sh; setup_theme' >/dev/null 2>&1
+check_grep "theme: font set even when prefer-dark is already on" 'font-name JetBrainsMono Nerd Font Mono 11' "$(cat "$gslog" 2>/dev/null)"
+check_grep "theme: monospace font set even when prefer-dark is already on" 'monospace-font-name JetBrainsMono Nerd Font Mono 11' "$(cat "$gslog" 2>/dev/null)"
+rm -rf "$gs"
 check_grep "jq is in PACKAGES (audio module)" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
 
 # Workspace compaction: when a workspace empties, the ones after it move down, so 1-2-3-5 becomes 1-2-3-4.

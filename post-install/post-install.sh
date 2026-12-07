@@ -38,7 +38,7 @@ PACKAGES=(
     # AI and dev tools
     claude-code claude-desktop opencode
     # the rest
-    profile-sync-daemon base-devel git rsync dkms zenity jq ttf-nerd-fonts-symbols
+    profile-sync-daemon base-devel git rsync dkms zenity jq ttf-jetbrains-mono-nerd
     # file manager for Super+E (replaces the Dolphin of the base install; see hypr_file_manager)
     nautilus
 )
@@ -360,11 +360,14 @@ install_user_files() {
 
 # setup_theme: libadwaita and GTK 4 apps follow the desktop colour scheme; GTK 3 reads its settings.ini.
 setup_theme() {
-    say "Dark colour scheme (OLED black comes from the config files)"
+    say "Dark colour scheme and JetBrains Mono Nerd Font (OLED black comes from the config files)"
     if [[ $(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null) == "'prefer-dark'" ]]; then
-        echo "already prefer-dark"; return 0
+        echo "already prefer-dark"
+    else
+        run gsettings set org.gnome.desktop.interface color-scheme prefer-dark || warn "gsettings failed (no session bus?)"
     fi
-    run gsettings set org.gnome.desktop.interface color-scheme prefer-dark || warn "gsettings failed (no session bus?)"
+    run gsettings set org.gnome.desktop.interface font-name "JetBrainsMono Nerd Font Mono 11" || warn "gsettings font failed"
+    run gsettings set org.gnome.desktop.interface monospace-font-name "JetBrainsMono Nerd Font Mono 11" || warn "gsettings monospace font failed"
 }
 
 setup_shell() {
