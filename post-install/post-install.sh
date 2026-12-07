@@ -433,6 +433,13 @@ hypr_compact() {
     sed 's/^\(\s*\)hl\.exec_cmd("waybar")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-compact-workspaces")/' <<<"$src"
 }
 
+# hypr_gaps < hyprland.lua: windows 4px apart; the outer gap is 12px on the sides so the windows line up
+# with the bar, and 4px at the top, just below the bar.
+hypr_gaps() {
+    sed -e 's/^\(\s*\)gaps_in  = 5,$/\1gaps_in  = 4,/' \
+        -e 's/^\(\s*\)gaps_out = 20,$/\1gaps_out = { top = 4, left = 12, right = 12, bottom = 12 },/'
+}
+
 # hypr_rounding < hyprland.lua: window corners 12px (Apple-style outer radius), set in the decoration block.
 hypr_rounding() {
     sed 's/^\(\s*\)rounding       = 10,$/\1rounding       = 12,/'
@@ -476,7 +483,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {

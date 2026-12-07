@@ -111,6 +111,11 @@ check_grep "palette: hyprlock fail colour is red" '^ *fail_color = rgb\(ff0000\)
 check_grep "palette: kitty text is white" '^foreground #ffffff$' "$(cat files/home/.config/kitty/kitty.conf)"
 # Corner radius: Apple-style concentric corners, outer 12px and inner 8px (inner = outer minus the 4px padding).
 check_grep "radius: mako notifications use 12px" '^border-radius=12$' "$(cat files/home/.config/mako/config)"
+# Spacing: windows slightly closer together (4px), and the outer gap matches the bar edges (12px sides).
+gp=$(hypr_gaps <<<$'        gaps_in  = 5,\n        gaps_out = 20,')
+check_grep "spacing: gaps between windows are 4px" '^        gaps_in  = 4,$' "$gp"
+check_grep "spacing: outer gap is 12px on the sides, like the bar" 'gaps_out = \{ top = 4, left = 12, right = 12, bottom = 12 \},' "$gp"
+check "spacing: gap edit is idempotent" "$gp" "$(hypr_gaps <<<"$gp")"
 check_grep "radius: wofi window uses 12px" 'border-radius: 12px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"
 check_grep "radius: wofi input uses 8px (concentric)" '#input \{[^}]*border-radius: 8px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"
 rr=$(hypr_rounding <<<'        rounding       = 10,')
