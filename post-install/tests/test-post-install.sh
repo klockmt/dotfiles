@@ -97,6 +97,7 @@ check_grep "gtk4 windows are black" '@define-color window_bg_color #000000;' "$(
 check_grep "gtk3 windows are black" '@define-color window_bg_color #000000;' "$(cat files/home/.config/gtk-3.0/gtk.css)"
 check_grep "gtk prefers dark" '^gtk-application-prefer-dark-theme=1$' "$(cat files/home/.config/gtk-4.0/settings.ini)"
 check_grep "kitty background is black" '^background #000000$' "$(cat files/home/.config/kitty/kitty.conf)"
+check_grep "kitty font is fixed to Nimbus Mono PS" '^font_family Nimbus Mono PS$' "$(cat files/home/.config/kitty/kitty.conf)"
 check_grep "mako background is black" '^background-color=#000000' "$(cat files/home/.config/mako/config)"
 check_grep "hyprlock background is black" '^ *color = rgb\(000000\)' "$(cat files/home/.config/hypr/hyprlock.conf)"
 oled_fixture=$'    misc = {\n        disable_hyprland_logo   = true, -- If true\n    },\n    general = {\n        col = {\n            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },\n            inactive_border = "rgba(595959aa)",\n        },\n    },'
