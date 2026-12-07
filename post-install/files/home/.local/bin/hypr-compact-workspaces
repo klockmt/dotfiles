@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Keeps Hyprland workspaces numbered without gaps: when one empties, the occupied ones after it move down.
+# Run it from the session (hl.exec_cmd). workspace_moves is the pure rule and is what the tests check.
+set -u
+
+# workspace_moves: occupied workspace ids on stdin, one per line; prints "FROM TO" for each id
+# that has to move down to close a gap, in the order to apply them.
+workspace_moves() {
+    local id expect=1 ids
+    ids=$(grep -E '^[1-9][0-9]*$' | sort -n -u)
+    while read -r id; do
+        [[ -n $id ]] || continue
+        if (( id == expect )); then
+            expect=$((expect + 1))
+        elif (( id > expect )); then
+            printf '%s %s\n' "$id" "$expect"
+            expect=$((expect + 1))
+        fi
+    done <<<"$ids"
+}
+
+# compact_workspaces: apply the plan to the live session, keeping focus on the same workspace.
+compact_workspaces() {
+    local plan from to active addr
+    plan=$(hyprctl -j workspaces | jq -r '.[] | select(.windows > 0 and .id > 0) | .id' | workspace_moves)
+    [[ -n $plan ]] || return 0
+    active=$(hyprctl -j activeworkspace | jq -r '.id')
+    while read -r from to; do
+        [[ -n $from ]] || continue
+        while read -r addr; do
+            hyprctl dispatch "hl.dsp.window.move({ window = \"address:$addr\", workspace = $to, follow = false })" >/dev/null
+        done < <(hyprctl -j clients | jq -r --argjson f "$from" '.[] | select(.workspace.id == $f) | .address')
+        if (( active == from )); then active=$to; fi
+    done <<<"$plan"
+    hyprctl dispatch "hl.dsp.focus({ workspace = $active })" >/dev/null
+}
+
+main() {
+    local sock="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock" line
+    socat -U - "UNIX-CONNECT:$sock" | while read -r line; do
+        case $line in
+            destroyworkspacev2'>>'*) compact_workspaces ;;
+        esac
+    done
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi

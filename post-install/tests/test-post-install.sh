@@ -165,10 +165,19 @@ check_grep "audio module marks mute with the muted icon" "\"text\":\"$i_mute  40
 rm -rf "$fake"
 check_grep "icon font is in PACKAGES" '^ttf-nerd-fonts-symbols$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "jq is in PACKAGES (audio module)" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
+
+# Workspace compaction: when a workspace empties, the ones after it move down, so 1-2-3-5 becomes 1-2-3-4.
+ws() { printf '%s\n' "$@" | bash -c 'source files/home/.local/bin/hypr-compact-workspaces; workspace_moves'; }
+check "compaction: a gap at 4 pulls 5 down to 4" "5 4" "$(ws 1 2 3 5)"
+check "compaction: several gaps are closed in order" $'3 2\n4 3\n5 4' "$(ws 1 3 4 5)"
+check "compaction: contiguous ids need no moves" "" "$(ws 1 2 3)"
+check "compaction: no workspaces, no moves" "" "$(ws)"
 wb_fixture=$'hl.on("hyprland.start", function ()\n  hl.exec_cmd("systemctl --user start hyprpolkitagent")\n  hl.exec_cmd("mako")\nend)'
 wb_hypr=$(hypr_waybar <<<"$wb_fixture")
 check_grep "hypr autostart starts waybar after mako" '^  hl\.exec_cmd\("waybar"\)$' "$wb_hypr"
 check "hypr autostart adds waybar once" "$wb_hypr" "$(hypr_waybar <<<"$wb_hypr")"
+check_grep "hypr autostart runs the workspace compaction" '^  hl\.exec_cmd\("\$HOME/\.local/bin/hypr-compact-workspaces"\)$' "$(hypr_compact <<<"$wb_hypr")"
+check "hypr autostart adds compaction once" "$(hypr_compact <<<"$wb_hypr")" "$(hypr_compact <<<"$(hypr_compact <<<"$wb_hypr")")"
 check_grep "hypr: desktop background is black" '^ +background_color = "rgba\(000000ff\)",$' "$oled"
 check "hypr: oled edit is idempotent" "$oled" "$(hypr_oled <<<"$oled")"
 th=$(mktemp -d)
