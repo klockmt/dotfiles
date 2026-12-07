@@ -434,6 +434,11 @@ hypr_compact() {
     sed 's/^\(\s*\)hl\.exec_cmd("waybar")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-compact-workspaces")/' <<<"$src"
 }
 
+# hypr_touchpad_scroll < hyprland.lua: touchpad natural scroll on (inverted direction).
+hypr_touchpad_scroll() {
+    sed 's/^\(\s*\)natural_scroll = false,$/\1natural_scroll = true,/'
+}
+
 # hypr_cursor_size < hyprland.lua: cursor 12px (XCURSOR_SIZE and HYPRCURSOR_SIZE).
 hypr_cursor_size() {
     sed -e 's/^\(\s*hl\.env("XCURSOR_SIZE", \)"[0-9]*")$/\1"12")/' \
@@ -500,7 +505,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_touchpad_scroll > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {
