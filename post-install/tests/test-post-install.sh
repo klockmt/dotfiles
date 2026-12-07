@@ -126,6 +126,10 @@ check_grep "spacing: outer gap is 12px on the sides, like the bar" 'gaps_out = \
 check_grep "spacing: bar to windows is 8px, same as between windows (4 gap + 2 border each side)" 'gaps_out = \{ top = 8, left = 12, right = 12, bottom = 12 \},' "$gp"
 check_grep "waybar pills use the same 2px border as the windows" 'border: 2px solid #595959;' "$(cat files/home/.config/waybar/style.css)"
 check "spacing: an already-applied table is updated to the new value" "        gaps_out = { top = 8, left = 12, right = 12, bottom = 12 }," "$(hypr_gaps <<<'        gaps_out = { top = 4, left = 12, right = 12, bottom = 12 },')"
+cur=$(printf 'hl.env("X", "1")\n' | hypr_cursor)
+check_grep "cursor: hides after 2s of inactivity" 'inactive_timeout = 2' "$cur"
+check_grep "cursor: hides while typing" 'hide_on_key_press = true' "$cur"
+check "cursor: applying twice adds the block once" "$cur" "$(printf '%s\n' "$cur" | hypr_cursor)"
 check "spacing: gap edit is idempotent" "$gp" "$(hypr_gaps <<<"$gp")"
 check_grep "radius: wofi window uses 12px" 'border-radius: 12px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"
 check_grep "radius: wofi input uses 8px (concentric)" '#input \{[^}]*border-radius: 8px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"

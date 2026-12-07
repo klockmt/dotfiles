@@ -433,6 +433,16 @@ hypr_compact() {
     sed 's/^\(\s*\)hl\.exec_cmd("waybar")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-compact-workspaces")/' <<<"$src"
 }
 
+# hypr_cursor < hyprland.lua: hide the pointer after 2s of rest and while typing; moving the mouse shows it again.
+# Appends a cursor block once; the file has none by default.
+hypr_cursor() {
+    local src
+    src=$(cat)
+    if grep -q 'inactive_timeout' <<<"$src"; then printf '%s\n' "$src"; return 0; fi
+    printf '%s\n' "$src"
+    printf '%s\n' '' 'hl.config({' '    cursor = {' '        inactive_timeout = 2,' '        hide_on_key_press = true,' '    },' '})'
+}
+
 # hypr_gaps < hyprland.lua: windows 4px apart; the outer gap is 12px on the sides so the windows line up
 # with the bar, and 8px at the top so the gap to the bar matches the gap between windows.
 hypr_gaps() {
@@ -483,7 +493,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {
