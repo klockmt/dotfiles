@@ -1,13 +1,18 @@
-/* OLED: pure black surfaces for libadwaita apps (Nautilus and the like). */
+/* Palette: background #000000, text #ffffff, accent #0088ff, discrete #595959, alert #ff0000. */
 @define-color window_bg_color #000000;
-@define-color window_fg_color #e6e6e6;
+@define-color window_fg_color #ffffff;
 @define-color view_bg_color #000000;
-@define-color view_fg_color #e6e6e6;
+@define-color view_fg_color #ffffff;
 @define-color headerbar_bg_color #000000;
-@define-color headerbar_fg_color #e6e6e6;
-@define-color headerbar_border_color #1a1a1a;
+@define-color headerbar_fg_color #ffffff;
+@define-color headerbar_border_color #595959;
 @define-color sidebar_bg_color #000000;
-@define-color sidebar_fg_color #e6e6e6;
-@define-color card_bg_color #0a0a0a;
+@define-color sidebar_fg_color #ffffff;
+@define-color card_bg_color #000000;
 @define-color popover_bg_color #000000;
 @define-color dialog_bg_color #000000;
+@define-color accent_bg_color #0088ff;
+@define-color accent_color #0088ff;
+@define-color accent_fg_color #ffffff;
+@define-color destructive_bg_color #ff0000;
+@define-color destructive_color #ff0000;

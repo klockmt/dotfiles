@@ -101,8 +101,14 @@ check_grep "mako background is black" '^background-color=#000000' "$(cat files/h
 check_grep "hyprlock background is black" '^ *color = rgb\(000000\)' "$(cat files/home/.config/hypr/hyprlock.conf)"
 oled_fixture=$'    misc = {\n        disable_hyprland_logo   = true, -- If true\n    },\n    general = {\n        col = {\n            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },\n            inactive_border = "rgba(595959aa)",\n        },\n    },'
 oled=$(hypr_oled <<<"$oled_fixture")
-check_grep "hypr: active border is grey, not the blue gradient" 'active_border   = "rgba\(333333ff\)"' "$oled"
-check_grep "hypr: inactive border is black" 'inactive_border = "rgba\(000000ff\)"' "$oled"
+check_grep "hypr: focused border is the white-to-blue gradient" 'active_border   = \{ colors = \{"rgba\(ffffffff\)", "rgba\(0088ffff\)"\}, angle = 45 \},' "$oled"
+check_grep "hypr: unfocused border is the discrete grey" 'inactive_border = "rgba\(595959ff\)",' "$oled"
+check "hypr: a second run keeps the palette" "$oled" "$(hypr_oled <<<"$oled")"
+check_grep "palette: alert red reaches mako urgent" '^\[urgent\]$' "$(cat files/home/.config/mako/config)"
+check_grep "palette: alert red reaches mako urgent border" '^border-color=#ff0000$' "$(cat files/home/.config/mako/config)"
+check_grep "palette: hyprlock fail colour is red" '^ *fail_color = rgb\(ff0000\)' "$(cat files/home/.config/hypr/hyprlock.conf)"
+check_grep "palette: kitty text is white" '^foreground #ffffff$' "$(cat files/home/.config/kitty/kitty.conf)"
+check_grep "palette: gtk accent is blue" '@define-color accent_bg_color #0088ff;' "$(cat files/home/.config/gtk-4.0/gtk.css)"
 check_grep "hypr: desktop background is black" '^ +background_color = "rgba\(000000ff\)",$' "$oled"
 check "hypr: oled edit is idempotent" "$oled" "$(hypr_oled <<<"$oled")"
 th=$(mktemp -d)

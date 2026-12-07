@@ -1,16 +1,16 @@
-/* OLED: black launcher. */
+/* Palette: background #000000, text #ffffff, accent #0088ff, discrete #595959. */
 window {
     background-color: #000000;
-    border: 1px solid #222222;
+    border: 1px solid #595959;
     border-radius: 10px;
 }
 #input {
     margin: 8px;
     padding: 6px 10px;
-    border: none;
+    border: 1px solid #595959;
     border-radius: 6px;
-    background-color: #111111;
-    color: #e6e6e6;
+    background-color: #000000;
+    color: #ffffff;
 }
 #inner-box, #outer-box {
     margin: 4px;
@@ -24,8 +24,9 @@ window {
     background-color: transparent;
 }
 #entry:selected, #entry:hover {
-    background-color: #1a1a1a;
+    background-color: #000000;
+    border-left: 3px solid #0088ff;
 }
 #text {
-    color: #e6e6e6;
+    color: #ffffff;
 }

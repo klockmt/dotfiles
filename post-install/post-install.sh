@@ -414,13 +414,14 @@ hypr_keybinds() {
     printf '%s\n' "$after"
 }
 
-# hypr_oled < hyprland.lua: black desktop background, black inactive border, grey active border
-# (the default blue-green gradient is dropped). Adds background_color once.
+# hypr_oled < hyprland.lua: palette for the desktop. Focused border: white-to-blue gradient;
+# unfocused border: #595959; desktop background: #000000. Rewrites the border lines whatever they held,
+# so a new palette replaces the old one. Adds background_color once.
 hypr_oled() {
     local src
     src=$(cat)
-    src=$(sed -e 's/active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },/active_border   = "rgba(333333ff)",/' \
-              -e 's/inactive_border = "rgba(595959aa)",/inactive_border = "rgba(000000ff)",/' <<<"$src")
+    src=$(sed -e 's/^\(\s*\)active_border .*/\1active_border   = { colors = {"rgba(ffffffff)", "rgba(0088ffff)"}, angle = 45 },/' \
+              -e 's/^\(\s*\)inactive_border .*/\1inactive_border = "rgba(595959ff)",/' <<<"$src")
     if ! grep -q 'background_color' <<<"$src"; then
         src=$(sed 's/^\(\s*\)disable_hyprland_logo\(.*\)$/&\n\1background_color = "rgba(000000ff)",/' <<<"$src")
     fi

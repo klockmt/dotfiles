@@ -1,7 +1,11 @@
-# OLED: black notifications with a thin grey edge.
+# Palette: background #000000, text #ffffff, discrete border #595959, urgent #ff0000.
 background-color=#000000
-text-color=#e6e6e6
-border-color=#333333
+text-color=#ffffff
+border-color=#595959
 border-size=1
 border-radius=8
 default-timeout=5000
+
+[urgent]
+border-color=#ff0000
+default-timeout=0

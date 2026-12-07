@@ -1,15 +1,19 @@
-/* OLED: pure black surfaces for GTK 3 apps and zenity dialogs. */
+/* Palette: background #000000, text #ffffff, accent #0088ff, discrete #595959, alert #ff0000. */
 @define-color window_bg_color #000000;
-@define-color window_fg_color #e6e6e6;
+@define-color window_fg_color #ffffff;
 @define-color view_bg_color #000000;
-@define-color view_fg_color #e6e6e6;
+@define-color view_fg_color #ffffff;
 @define-color headerbar_bg_color #000000;
-@define-color headerbar_fg_color #e6e6e6;
+@define-color headerbar_fg_color #ffffff;
 @define-color bg_color #000000;
-@define-color fg_color #e6e6e6;
+@define-color fg_color #ffffff;
 @define-color base_color #000000;
-@define-color text_color #e6e6e6;
+@define-color text_color #ffffff;
 @define-color theme_bg_color #000000;
-@define-color theme_fg_color #e6e6e6;
+@define-color theme_fg_color #ffffff;
 @define-color theme_base_color #000000;
-@define-color theme_text_color #e6e6e6;
+@define-color theme_text_color #ffffff;
+@define-color selected_bg_color #0088ff;
+@define-color selected_fg_color #ffffff;
+@define-color error_bg_color #ff0000;
+@define-color error_fg_color #ffffff;
