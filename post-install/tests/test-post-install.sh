@@ -78,6 +78,11 @@ check_grep "frames leave a 12-column margin on the right" 'COLUMNS - \$logo - 12
 check_grep "logo is always 40 columns" 'set -l logo 40' "$(cat files/home/.config/fish/config.fish)"
 check_grep "fish greeting builds the same frames (no raw placeholders on login)" '^function fish_greeting' "$(cat files/home/.config/fish/config.fish)"
 check_grep "c: frames are built from the terminal width" '__ff_frame top' "$(cat files/home/.config/fish/config.fish)"
+dr() { printf '%s\n' "$@" | bash -c 'source files/home/.local/bin/desktop-ram; desktop_ram_report'; }
+check "desktop ram: Hyprland alone and the whole interface, in MiB" "200 MiB (interface: 300 MiB)" "$(dr 'Hyprland 204800' 'waybar 51200' 'bash 999999' 'mako 51200')"
+check "desktop ram: Hyprland not running" "0 MiB (interface: 0 MiB)" "$(dr 'bash 500')"
+ffc=$(tr '\n' ' ' < files/home/.config/fastfetch/config.jsonc)
+check_grep "desktop ram: fastfetch has a branch right under the memory line" '"type": "memory"[^}]*\}, *\{ "type": "command", "key": "│ │ └", "text": "\$HOME/\.local/bin/desktop-ram"' "$ffc"
 check "fastfetch: no hardcoded /home/ path in the config" "" "$(grep -c '/home/' files/home/.config/fastfetch/config.jsonc | grep -v '^0$' || true)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent

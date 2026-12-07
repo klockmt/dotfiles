@@ -16,6 +16,7 @@
         { "type": "cpu", "key": "│ ├", "showPeCoreCount": true, "keyColor": "#D9BC7C" },
         { "type": "gpu", "key": "│ ├󰍛", "keyColor": "#D9BC7C" },
         { "type": "memory", "key": "│ ├󰍛", "keyColor": "#D9BC7C" },
+        { "type": "command", "key": "│ │ └", "text": "$HOME/.local/bin/desktop-ram", "keyColor": "#D9BC7C" },
         { "type": "disk", "key": "└ └", "keyColor": "#D9BC7C" },
         { "type": "custom", "format": "@HW_BOTTOM@" },
         "break",

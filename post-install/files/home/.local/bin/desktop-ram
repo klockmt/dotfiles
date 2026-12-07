@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# RAM used by Hyprland and by the whole interface (Hyprland plus bar, notifications and helpers),
+# shown as a branch under the memory line in fastfetch.
+# desktop_ram_report is the pure rule the tests check: "comm rss_kb" lines in, one line of text out.
+set -u
+
+desktop_ram_report() {
+    awk 'tolower($1) ~ /^(hyprland|waybar|mako|wofi|hypridle|hyprlock|hyprpolkitagent|xwayland)$/ { all += $2 }
+         tolower($1) == "hyprland" { hypr += $2 }
+         END { printf "%.0f MiB (interface: %.0f MiB)\n", hypr / 1024, all / 1024 }'
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then ps -eo comm=,rss= | desktop_ram_report; fi
