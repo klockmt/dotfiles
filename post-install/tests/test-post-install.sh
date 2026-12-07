@@ -114,7 +114,10 @@ check_grep "radius: mako notifications use 12px" '^border-radius=12$' "$(cat fil
 # Spacing: windows slightly closer together (4px), and the outer gap matches the bar edges (12px sides).
 gp=$(hypr_gaps <<<$'        gaps_in  = 5,\n        gaps_out = 20,')
 check_grep "spacing: gaps between windows are 4px" '^        gaps_in  = 4,$' "$gp"
-check_grep "spacing: outer gap is 12px on the sides, like the bar" 'gaps_out = \{ top = 4, left = 12, right = 12, bottom = 12 \},' "$gp"
+check_grep "spacing: outer gap is 12px on the sides, like the bar" 'gaps_out = \{ top = 8, left = 12, right = 12, bottom = 12 \},' "$gp"
+check_grep "spacing: bar to windows is 8px, same as between windows (4 gap + 2 border each side)" 'gaps_out = \{ top = 8, left = 12, right = 12, bottom = 12 \},' "$gp"
+check_grep "waybar pills use the same 2px border as the windows" 'border: 2px solid #595959;' "$(cat files/home/.config/waybar/style.css)"
+check "spacing: an already-applied table is updated to the new value" "        gaps_out = { top = 8, left = 12, right = 12, bottom = 12 }," "$(hypr_gaps <<<'        gaps_out = { top = 4, left = 12, right = 12, bottom = 12 },')"
 check "spacing: gap edit is idempotent" "$gp" "$(hypr_gaps <<<"$gp")"
 check_grep "radius: wofi window uses 12px" 'border-radius: 12px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"
 check_grep "radius: wofi input uses 8px (concentric)" '#input \{[^}]*border-radius: 8px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"

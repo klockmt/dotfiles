@@ -18,7 +18,7 @@ window#waybar {
 .modules-center,
 .modules-right {
     background-color: #000000;
-    border: 1px solid #595959;
+    border: 2px solid #595959;
     border-radius: 14px;
     padding: 0 6px;
 }

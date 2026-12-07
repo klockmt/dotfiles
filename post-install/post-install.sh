@@ -434,10 +434,10 @@ hypr_compact() {
 }
 
 # hypr_gaps < hyprland.lua: windows 4px apart; the outer gap is 12px on the sides so the windows line up
-# with the bar, and 4px at the top, just below the bar.
+# with the bar, and 8px at the top so the gap to the bar matches the gap between windows.
 hypr_gaps() {
-    sed -e 's/^\(\s*\)gaps_in  = 5,$/\1gaps_in  = 4,/' \
-        -e 's/^\(\s*\)gaps_out = 20,$/\1gaps_out = { top = 4, left = 12, right = 12, bottom = 12 },/'
+    sed -e 's/^\(\s*\)gaps_in  = .*,$/\1gaps_in  = 4,/' \
+        -e 's/^\(\s*\)gaps_out = .*,$/\1gaps_out = { top = 8, left = 12, right = 12, bottom = 12 },/'
 }
 
 # hypr_rounding < hyprland.lua: window corners 12px (Apple-style outer radius), set in the decoration block.
