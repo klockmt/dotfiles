@@ -434,6 +434,11 @@ hypr_compact() {
     sed 's/^\(\s*\)hl\.exec_cmd("waybar")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-compact-workspaces")/' <<<"$src"
 }
 
+# hypr_scale < hyprland.lua: monitor scale 1 ("auto" picks 1.5 on a 1920x1200 15" panel, which looks zoomed).
+hypr_scale() {
+    sed 's/^\(\s*\)scale    = "auto",$/\1scale    = 1,/'
+}
+
 # hypr_touchpad_scroll < hyprland.lua: touchpad natural scroll on (inverted direction).
 hypr_touchpad_scroll() {
     sed 's/^\(\s*\)natural_scroll = false,$/\1natural_scroll = true,/'
@@ -505,7 +510,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_touchpad_scroll > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_touchpad_scroll | hypr_scale > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {

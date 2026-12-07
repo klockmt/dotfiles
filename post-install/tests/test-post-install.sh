@@ -156,6 +156,9 @@ check "cursor size: applying twice changes nothing" "$cs" "$(hypr_cursor_size <<
 ts=$(hypr_touchpad_scroll <<<'            natural_scroll = false,')
 check_grep "touchpad: natural scroll on (inverted)" '^            natural_scroll = true,$' "$ts"
 check "touchpad: applying twice changes nothing" "$ts" "$(hypr_touchpad_scroll <<<"$ts")"
+sc=$(hypr_scale <<<'    scale    = "auto",')
+check "scale: monitor scale is 1, no zoom" '    scale    = 1,' "$sc"
+check "scale: applying twice changes nothing" "$sc" "$(hypr_scale <<<"$sc")"
 check "cursor: applying twice adds the block once" "$cur" "$(printf '%s\n' "$cur" | hypr_cursor)"
 check "spacing: gap edit is idempotent" "$gp" "$(hypr_gaps <<<"$gp")"
 check_grep "radius: wofi window uses 12px" 'border-radius: 12px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"
