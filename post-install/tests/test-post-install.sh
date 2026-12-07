@@ -137,8 +137,8 @@ check_grep "waybar active workspace is white, not blue" '#workspaces button\.act
 check_grep "waybar has no blue left on the workspace highlight" '#workspaces button\.active \{[^}]*#0088ff' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)" absent
 check_grep "waybar right side shows icons, not labels" '"format[a-z-]*": "(CPU|RAM|WiFi|LAN|BAT)' "$(cat $wb)" absent
 check_grep "waybar clock is 12px, same as the rest of the bar" '^    font-size: 12px;$' "$(sed -n '/^#clock/,/}/p' files/home/.config/waybar/style.css)"
-check_grep "kitty font size is 12" '^font_size 12$' "$(cat files/home/.config/kitty/kitty.conf)"
-check_grep "desktop fonts are 12" 'JetBrainsMono Nerd Font Mono 12' "$(sed -n '/^setup_theme()/,/^}/p' post-install.sh)"
+check_grep "kitty font size is 9 pt (matches the 12px bar)" '^font_size 9$' "$(cat files/home/.config/kitty/kitty.conf)"
+check_grep "desktop fonts are 9 pt (matches the 12px bar)" 'JetBrainsMono Nerd Font Mono 9' "$(sed -n '/^setup_theme()/,/^}/p' post-install.sh)"
 check_grep "waybar base text is 12px" '^    font-size: 12px;$' "$(sed -n '1,8p' files/home/.config/waybar/style.css)"
 check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd Font Mono' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
@@ -197,8 +197,8 @@ esac
 EOF
 chmod +x "$gs/gsettings"
 PATH="$gs:$PATH" bash -c 'source ./post-install.sh; setup_theme' >/dev/null 2>&1
-check_grep "theme: font set even when prefer-dark is already on" 'font-name JetBrainsMono Nerd Font Mono 12' "$(cat "$gslog" 2>/dev/null)"
-check_grep "theme: monospace font set even when prefer-dark is already on" 'monospace-font-name JetBrainsMono Nerd Font Mono 12' "$(cat "$gslog" 2>/dev/null)"
+check_grep "theme: font set even when prefer-dark is already on" 'font-name JetBrainsMono Nerd Font Mono 9' "$(cat "$gslog" 2>/dev/null)"
+check_grep "theme: monospace font set even when prefer-dark is already on" 'monospace-font-name JetBrainsMono Nerd Font Mono 9' "$(cat "$gslog" 2>/dev/null)"
 rm -rf "$gs"
 check_grep "jq is in PACKAGES (audio module)" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
 
