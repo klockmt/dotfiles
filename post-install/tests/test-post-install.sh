@@ -120,7 +120,9 @@ check_grep "waybar left: audio module" '"modules-left": \[[^]]*"custom/audio"' "
 check_grep "waybar centre: clock" '"modules-center": \["clock"\]' "$(cat $wb)"
 check_grep "waybar right: cpu temp, ram, network, battery" '"modules-right": \[[^]]*"temperature", "memory", "network", "battery"\]' "$(cat $wb)"
 check_grep "waybar temperature reads the k10temp sensor by name" '"hwmon-by-name": "k10temp"' "$(cat $wb)"
-check_grep "waybar clock shows weekday, day, then a pipe and the time" '"format": "\{:%a %d \| %H:%M\}"' "$(cat $wb)"
+check_grep "waybar clock shows weekday, day and time, no pipe" '"format": "\{:%a %d %H:%M\}"' "$(cat $wb)"
+check_grep "waybar active workspace is white, not blue" '#workspaces button\.active \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
+check_grep "waybar has no blue left on the workspace highlight" '#workspaces button\.active \{[^}]*#0088ff' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)" absent
 check_grep "waybar right side shows icons, not labels" '"format[a-z-]*": "(CPU|RAM|WiFi|LAN|BAT)' "$(cat $wb)" absent
 check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd Font Mono' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
