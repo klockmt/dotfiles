@@ -109,6 +109,42 @@ check_grep "palette: alert red reaches mako urgent border" '^border-color=#ff000
 check_grep "palette: hyprlock fail colour is red" '^ *fail_color = rgb\(ff0000\)' "$(cat files/home/.config/hypr/hyprlock.conf)"
 check_grep "palette: kitty text is white" '^foreground #ffffff$' "$(cat files/home/.config/kitty/kitty.conf)"
 check_grep "palette: gtk accent is blue" '@define-color accent_bg_color #0088ff;' "$(cat files/home/.config/gtk-4.0/gtk.css)"
+
+# Waybar: top bar with workspaces + audio (left), clock (centre), CPU temp, RAM, network, battery (right).
+wb=files/home/.config/waybar/config.jsonc
+check "waybar ships config and style" 0 "$([[ -f $wb && -f files/home/.config/waybar/style.css ]]; echo $?)"
+check_grep "waybar bar sits at the top" '"position": "top"' "$(cat $wb)"
+check_grep "waybar left: workspaces" '"modules-left": \[[^]]*"hyprland/workspaces"' "$(cat $wb)"
+check_grep "waybar left: audio module" '"modules-left": \[[^]]*"custom/audio"' "$(cat $wb)"
+check_grep "waybar centre: clock" '"modules-center": \["clock"\]' "$(cat $wb)"
+check_grep "waybar right: cpu temp, ram, network, battery" '"modules-right": \[[^]]*"temperature", "memory", "network", "battery"\]' "$(cat $wb)"
+check_grep "waybar temperature reads the k10temp sensor by name" '"hwmon-by-name": "k10temp"' "$(cat $wb)"
+check_grep "waybar clock shows weekday, day, month and time" '"format": "\{:%a %d/%m %H:%M\}"' "$(cat $wb)"
+check_grep "waybar audio module runs the audio script" '"exec": "\$HOME/.local/bin/waybar-audio"' "$(cat $wb)"
+check "waybar audio script is executable" 0 "$([[ -x files/home/.local/bin/waybar-audio ]]; echo $?)"
+
+# Audio script: fake wpctl, so the level bar and the mute state can be checked without a sound card.
+fake=$(mktemp -d)
+cat > "$fake/wpctl" <<'EOF'
+#!/usr/bin/env bash
+case $1 in
+    get-volume) echo "Volume: ${FAKE_VOL:-0.40}${FAKE_MUTE:-}" ;;
+    inspect) echo '    node.description = "Ryzen HD Audio Controller Analog Stereo"' ;;
+esac
+EOF
+chmod +x "$fake/wpctl"
+audio=$(PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
+check_grep "audio module names the output device" 'Ryzen HD Audio Controller Analog Stereo' "$audio"
+check_grep "audio module draws a 40% level bar" '████░░░░░░  40%' "$audio"
+check_grep "audio module is not muted by default" '"class":""' "$audio"
+audio=$(FAKE_MUTE=' [MUTED]' PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
+check_grep "audio module marks mute" '"class":"muted"' "$audio"
+rm -rf "$fake"
+check_grep "jq is in PACKAGES (audio module)" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
+wb_fixture=$'hl.on("hyprland.start", function ()\n  hl.exec_cmd("systemctl --user start hyprpolkitagent")\n  hl.exec_cmd("mako")\nend)'
+wb_hypr=$(hypr_waybar <<<"$wb_fixture")
+check_grep "hypr autostart starts waybar after mako" '^  hl\.exec_cmd\("waybar"\)$' "$wb_hypr"
+check "hypr autostart adds waybar once" "$wb_hypr" "$(hypr_waybar <<<"$wb_hypr")"
 check_grep "hypr: desktop background is black" '^ +background_color = "rgba\(000000ff\)",$' "$oled"
 check "hypr: oled edit is idempotent" "$oled" "$(hypr_oled <<<"$oled")"
 th=$(mktemp -d)

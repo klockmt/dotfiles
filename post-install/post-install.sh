@@ -38,7 +38,7 @@ PACKAGES=(
     # AI and dev tools
     claude-code claude-desktop opencode
     # the rest
-    profile-sync-daemon base-devel git rsync dkms zenity
+    profile-sync-daemon base-devel git rsync dkms zenity jq
     # file manager for Super+E (replaces the Dolphin of the base install; see hypr_file_manager)
     nautilus
 )
@@ -414,6 +414,14 @@ hypr_keybinds() {
     printf '%s\n' "$after"
 }
 
+# hypr_waybar < hyprland.lua: start the waybar top bar with the session, after mako. Adds the line once.
+hypr_waybar() {
+    local src
+    src=$(cat)
+    if grep -q 'exec_cmd("waybar")' <<<"$src"; then printf '%s\n' "$src"; return 0; fi
+    sed 's/^\(\s*\)hl\.exec_cmd("mako")$/&\n\1hl.exec_cmd("waybar")/' <<<"$src"
+}
+
 # hypr_oled < hyprland.lua: palette for the desktop. Focused border: white-to-blue gradient;
 # unfocused border: #595959; desktop background: #000000. Rewrites the border lines whatever they held,
 # so a new palette replaces the old one. Adds background_color once.
@@ -452,7 +460,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {

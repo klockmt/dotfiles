@@ -1,0 +1,55 @@
+/* Palette: background #000000, text #ffffff, accent #0088ff, discrete #595959, alert #ff0000. */
+* {
+    font-family: sans-serif;
+    font-size: 13px;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+}
+
+window#waybar {
+    background-color: #000000;
+    color: #ffffff;
+    border-bottom: 1px solid #595959;
+}
+
+#workspaces button {
+    padding: 0 8px;
+    color: #595959;
+    background: transparent;
+}
+
+#workspaces button.active {
+    color: #0088ff;
+}
+
+#workspaces button.urgent {
+    color: #ff0000;
+}
+
+#custom-audio,
+#clock,
+#temperature,
+#memory,
+#network,
+#battery {
+    padding: 0 10px;
+}
+
+#clock {
+    font-weight: bold;
+}
+
+#custom-audio.muted,
+#network.disconnected {
+    color: #595959;
+}
+
+#temperature.critical,
+#battery.critical {
+    color: #ff0000;
+}
+
+#battery.warning {
+    color: #0088ff;
+}

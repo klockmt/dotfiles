@@ -1,0 +1,57 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "spacing": 10,
+  "modules-left": ["hyprland/workspaces", "custom/audio"],
+  "modules-center": ["clock"],
+  "modules-right": ["temperature", "memory", "network", "battery"],
+
+  "hyprland/workspaces": {
+    "format": "{icon}",
+    "format-icons": { "active": "●", "default": "○", "urgent": "!" },
+    "on-click": "activate"
+  },
+
+  "custom/audio": {
+    "exec": "$HOME/.local/bin/waybar-audio",
+    "return-type": "json",
+    "interval": 2,
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-scroll-up": "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
+  },
+
+  "clock": {
+    "format": "{:%a %d/%m %H:%M}",
+    "tooltip-format": "{:%A, %d de %B de %Y}"
+  },
+
+  "temperature": {
+    "hwmon-by-name": "k10temp",
+    "input-filename": "temp1_input",
+    "critical-threshold": 85,
+    "format": "CPU {temperatureC}°C",
+    "format-critical": "CPU {temperatureC}°C"
+  },
+
+  "memory": {
+    "format": "RAM {percentage}%",
+    "tooltip-format": "{used:0.1f}G de {total:0.1f}G"
+  },
+
+  "network": {
+    "format-wifi": "WiFi {signalStrength}%",
+    "format-ethernet": "LAN {ipaddr}",
+    "format-disconnected": "offline",
+    "tooltip-format": "{ifname} {ipaddr}"
+  },
+
+  "battery": {
+    "bat": "BAT0",
+    "states": { "warning": 30, "critical": 15 },
+    "format": "BAT {capacity}%",
+    "format-charging": "CHG {capacity}%",
+    "format-plugged": "AC {capacity}%"
+  }
+}

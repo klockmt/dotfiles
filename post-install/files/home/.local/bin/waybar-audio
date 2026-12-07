@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Waybar custom module: default output device, a 10-cell level bar and the volume, as JSON.
+set -u
+vol_line=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || {
+    jq -cn '{text: "sem saida de som", class: "disconnected"}'; exit 0
+}
+vol=$(awk '{ printf "%d", $2 * 100 }' <<<"$vol_line")
+muted=""
+if [[ $vol_line == *MUTED* ]]; then muted=muted; fi
+name=$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | sed -n 's/.*node\.description = "\(.*\)"/\1/p' | head -1)
+name=${name:-saida desconhecida}
+filled=$(( (vol + 5) / 10 ))
+if (( filled > 10 )); then filled=10; fi
+bar=""
+for ((i = 0; i < 10; i++)); do
+    if (( i < filled )); then bar+="█"; else bar+="░"; fi
+done
+if [[ -n $muted ]]; then
+    text="$name  $bar  mudo"
+else
+    text="$name  $bar  ${vol}%"
+fi
+jq -cn --arg text "$text" --arg class "$muted" --arg tooltip "$name: ${vol}%" \
+    '{text: $text, tooltip: $tooltip, class: $class}'
