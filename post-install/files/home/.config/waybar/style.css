@@ -20,7 +20,7 @@ window#waybar {
     background-color: #000000;
     border: 2px solid #595959;
     border-radius: 12px;
-    padding: 0 6px;
+    padding: 0 4px;
 }
 
 #workspaces button {
@@ -45,12 +45,12 @@ window#waybar {
 #memory,
 #network,
 #battery {
-    padding: 0 10px;
+    padding: 0 6px;
     color: #ffffff;
 }
 
 #clock {
-    padding: 0 16px;
+    padding: 0 10px;
     color: #ffffff;
     font-size: 11px;
 }

@@ -5,7 +5,7 @@
   "margin-top": 8,
   "margin-left": 12,
   "margin-right": 12,
-  "spacing": 8,
+  "spacing": 6,
   "modules-left": ["hyprland/workspaces", "custom/audio"],
   "modules-center": ["clock"],
   "modules-right": ["temperature", "memory", "network", "battery"],
