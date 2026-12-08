@@ -86,6 +86,18 @@ check_grep "desktop ram: fastfetch has a branch right under the memory line" '"t
 check "fastfetch: no hardcoded /home/ path in the config" "" "$(grep -c '/home/' files/home/.config/fastfetch/config.jsonc | grep -v '^0$' || true)"
 check_grep "hanoip tooling: python-pillow is in PACKAGES" '^python-pillow$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "hanoip tooling: tailscale is in PACKAGES" '^tailscale$' "$(printf '%s\n' "${PACKAGES[@]}")"
+sshd_conf=$(cat files/etc/ssh/sshd_config.d/10-remote-access.conf 2>/dev/null)
+check_grep "ssh: password login is off (keys only)" '^PasswordAuthentication no$' "$sshd_conf"
+check_grep "ssh: keyboard-interactive login is off too" '^KbdInteractiveAuthentication no$' "$sshd_conf"
+check_grep "ssh: root cannot log in" '^PermitRootLogin no$' "$sshd_conf"
+lid_conf=$(cat files/etc/systemd/logind.conf.d/50-lid-ignore.conf 2>/dev/null)
+for k in HandleLidSwitch HandleLidSwitchExternalPower HandleLidSwitchDocked; do
+    check_grep "lid: $k is ignored" "^$k=ignore\$" "$lid_conf"
+done
+ra=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_remote_access' 2>&1)
+check_grep "remote access: sshd is enabled and started" 'systemctl enable --now sshd' "$ra"
+check_grep "remote access: firewall lets ssh in" 'firewall-cmd .*--add-service=ssh' "$ra"
+check_grep "remote access: main runs it" '^    setup_remote_access$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
 check_grep "zenity is in PACKAGES (sudo askpass window)" '^zenity$' "$(printf '%s\n' "${PACKAGES[@]}")"

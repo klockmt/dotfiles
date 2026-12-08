@@ -529,6 +529,19 @@ setup_keyboard() {
     sudo_run localectl set-x11-keymap br pc105 abnt2
 }
 
+# setup_remote_access: SSH into the laptop (keys only) and keep it awake with the lid closed.
+setup_remote_access() {
+    say "Remote access: SSH with keys only, lid close does not suspend"
+    put_file "$HERE/files/etc/ssh/sshd_config.d/10-remote-access.conf" /etc/ssh/sshd_config.d/10-remote-access.conf 644
+    put_file "$HERE/files/etc/systemd/logind.conf.d/50-lid-ignore.conf" /etc/systemd/logind.conf.d/50-lid-ignore.conf 644
+    sudo_run systemctl reload systemd-logind || warn "logind did not reload; the lid setting applies after a reboot"
+    sudo_run systemctl enable --now sshd
+    if systemctl is-active --quiet firewalld; then
+        sudo_run firewall-cmd --permanent --add-service=ssh
+        sudo_run firewall-cmd --reload
+    fi
+}
+
 enable_units() {
     say "Services"
     local u
@@ -563,6 +576,7 @@ main() {
     setup_theme
     setup_keyboard
     enable_units
+    setup_remote_access
     summary
 }
 
