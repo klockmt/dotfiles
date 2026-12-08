@@ -96,7 +96,12 @@ for k in HandleLidSwitch HandleLidSwitchExternalPower HandleLidSwitchDocked; do
 done
 ra=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_remote_access' 2>&1)
 check_grep "remote access: sshd is enabled and started" 'systemctl enable --now sshd' "$ra"
-check_grep "remote access: firewall lets ssh in" 'firewall-cmd .*--add-service=ssh' "$ra"
+check_grep "remote access: tailscaled is enabled and started" 'systemctl enable --now tailscaled' "$ra"
+check_grep "remote access: firewall is on" 'systemctl enable --now firewalld' "$ra"
+check_grep "remote access: ssh is closed to the local network" 'firewall-cmd --permanent --zone=public --remove-service=ssh' "$ra"
+check_grep "remote access: only the tailnet interface is trusted" 'firewall-cmd --permanent --zone=trusted --add-interface=tailscale0' "$ra"
+check_grep "remote access: nothing re-opens ssh to the LAN" '--add-service=ssh' "$ra" absent
+check_grep "remote access: firewalld is in PACKAGES" '^firewalld$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "remote access: main runs it" '^    setup_remote_access$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent

@@ -36,7 +36,7 @@ PACKAGES=(
     # shell and tools: fish is the login shell (see setup_shell), with the CachyOS fish config; impala is the wifi TUI
     fish cachyos-fish-config zenith impala
     # hanoip tooling: Pillow for its logo test, Tailscale to reach the phone (log in by hand)
-    python-pillow tailscale
+    python-pillow tailscale firewalld
     # AI and dev tools
     claude-code claude-desktop opencode
     # the rest
@@ -529,17 +529,19 @@ setup_keyboard() {
     sudo_run localectl set-x11-keymap br pc105 abnt2
 }
 
-# setup_remote_access: SSH into the laptop (keys only) and keep it awake with the lid closed.
+# setup_remote_access: SSH into the laptop over Tailscale only (keys only) and keep it awake with the lid closed.
 setup_remote_access() {
     say "Remote access: SSH with keys only, lid close does not suspend"
     put_file "$HERE/files/etc/ssh/sshd_config.d/10-remote-access.conf" /etc/ssh/sshd_config.d/10-remote-access.conf 644
     put_file "$HERE/files/etc/systemd/logind.conf.d/50-lid-ignore.conf" /etc/systemd/logind.conf.d/50-lid-ignore.conf 644
     sudo_run systemctl reload systemd-logind || warn "logind did not reload; the lid setting applies after a reboot"
     sudo_run systemctl enable --now sshd
-    if systemctl is-active --quiet firewalld; then
-        sudo_run firewall-cmd --permanent --add-service=ssh
-        sudo_run firewall-cmd --reload
-    fi
+    # SSH is reachable only through Tailscale: closed on the LAN zone, the tailnet interface is trusted.
+    sudo_run systemctl enable --now tailscaled
+    sudo_run systemctl enable --now firewalld
+    sudo_run firewall-cmd --permanent --zone=public --remove-service=ssh
+    sudo_run firewall-cmd --permanent --zone=trusted --add-interface=tailscale0
+    sudo_run firewall-cmd --reload
 }
 
 enable_units() {
