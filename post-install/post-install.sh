@@ -35,6 +35,8 @@ PACKAGES=(
     grim slurp wl-clipboard brightnessctl playerctl qt5-wayland qt6-wayland kitty
     # shell and tools: fish is the login shell (see setup_shell), with the CachyOS fish config; impala is the wifi TUI
     fish cachyos-fish-config zenith impala
+    # hanoip tooling: Pillow for its logo test, Tailscale to reach the phone (log in by hand)
+    python-pillow tailscale
     # AI and dev tools
     claude-code claude-desktop opencode
     # the rest

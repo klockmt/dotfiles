@@ -84,6 +84,8 @@ check "desktop ram: Hyprland not running" "0 MiB (interface: 0 MiB)" "$(dr 'bash
 ffc=$(tr '\n' ' ' < files/home/.config/fastfetch/config.jsonc)
 check_grep "desktop ram: fastfetch has a branch right under the memory line" '"type": "memory"[^}]*\}, *\{ "type": "command", "key": "│ │ └", "text": "\$HOME/\.local/bin/desktop-ram"' "$ffc"
 check "fastfetch: no hardcoded /home/ path in the config" "" "$(grep -c '/home/' files/home/.config/fastfetch/config.jsonc | grep -v '^0$' || true)"
+check_grep "hanoip tooling: python-pillow is in PACKAGES" '^python-pillow$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "hanoip tooling: tailscale is in PACKAGES" '^tailscale$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
 check_grep "zenity is in PACKAGES (sudo askpass window)" '^zenity$' "$(printf '%s\n' "${PACKAGES[@]}")"
