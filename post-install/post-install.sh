@@ -37,6 +37,8 @@ PACKAGES=(
     fish cachyos-fish-config zenith impala
     # hanoip tooling: Pillow for its logo test, Tailscale to reach the phone (log in by hand)
     python-pillow tailscale firewalld
+    # root window for agents (agent-root)
+    tmux
     # AI and dev tools
     claude-code claude-desktop opencode
     # the rest

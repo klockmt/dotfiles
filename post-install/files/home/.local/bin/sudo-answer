@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# sudo-answer: type the sudo password for a command that is waiting without a display (SSH).
+# Check the command it shows before typing: the password authorizes exactly that one.
+dir=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/sudo-answer
+for fifo in "$dir"/*.fifo; do
+    pid=${fifo##*/}
+    pid=${pid%.fifo}
+    if [[ -p $fifo ]] && kill -0 "$pid" 2>/dev/null; then
+        cat "$dir/$pid.info"
+        IFS= read -rs -p "sudo password (empty cancels): " password
+        echo
+        [[ -n $password && -p $fifo ]] || { echo "cancelled" >&2; exit 1; }
+        printf '%s\n' "$password" > "$fifo"
+        echo "sent"
+        exit 0
+    fi
+done
+echo "nothing is waiting for a password" >&2
+exit 1

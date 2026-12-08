@@ -299,7 +299,7 @@ check "theme files copied into a fresh home" 0 "$(test -f "$th/.config/gtk-4.0/g
 rm -rf "$th"
 check "askpass ships in the repo, executable" 0 \
     "$([[ -x files/home/.local/bin/askpass-zenity ]]; echo $?)"
-check_grep "askpass runs zenity for the password" '^exec zenity --password' "$(cat files/home/.local/bin/askpass-zenity)"
+check_grep "askpass runs zenity for the password" '^ *exec zenity --password' "$(cat files/home/.local/bin/askpass-zenity)"
 # install_user_files copies askpass into a fresh $HOME, and does nothing once it matches.
 uh=$(mktemp -d)
 res=$(HOME="$uh" bash -c 'source ./post-install.sh; install_user_files' 2>&1)
@@ -338,6 +338,32 @@ for p in 1 0; do
 done
 
 if bash -n post-install.sh; then echo "ok    bash -n"; else echo "FAIL  bash -n"; fail=1; fi
+# Password over SSH: without a display the askpass waits on a private pipe that sudo-answer feeds.
+rt=$(mktemp -d)
+bin=$PWD/files/home/.local/bin
+( env -u WAYLAND_DISPLAY -u DISPLAY XDG_RUNTIME_DIR="$rt" ASKPASS_TIMEOUT=20 "$bin/askpass-zenity" "test prompt" > "$rt/got" 2>/dev/null ) &
+ap=$!
+for _ in $(seq 50); do compgen -G "$rt/sudo-answer/*.fifo" > /dev/null && break; sleep 0.1; done
+check "ssh askpass: pipe directory is private" 700 "$(stat -c %a "$rt/sudo-answer" 2>/dev/null)"
+check "ssh askpass: pipe is private" 600 "$(stat -c %a "$rt"/sudo-answer/*.fifo 2>/dev/null)"
+shown=$(printf 'dummy value\n' | XDG_RUNTIME_DIR="$rt" timeout 10 "$bin/sudo-answer" 2>&1)
+wait "$ap"
+check "ssh askpass: the typed line reaches sudo" "dummy value" "$(cat "$rt/got")"
+check_grep "sudo-answer shows what is being authorized" 'test prompt' "$shown"
+check_grep "sudo-answer does not echo the password" 'dummy value' "$shown" absent
+check "ssh askpass: nothing left behind" "" "$(ls -A "$rt/sudo-answer" 2>/dev/null)"
+check "sudo-answer fails when nothing is waiting" 1 "$(XDG_RUNTIME_DIR="$rt" "$bin/sudo-answer" </dev/null >/dev/null 2>&1; echo $?)"
+rm -rf "$rt"
+
+# agent-root: the window length is chosen at start.
+ar() { DRY_RUN=1 "$bin/agent-root" "$@" 2>&1; }
+check_grep "agent-root: default window is 15 minutes" 'for 15 minutes' "$(ar start)"
+check_grep "agent-root: window length is an argument" 'for 45 minutes' "$(ar start 45)"
+for bad in 0 abc 481 -5 08; do
+    check "agent-root: rejects $bad minutes" 2 "$(ar start "$bad" >/dev/null; echo $?)"
+done
+check_grep "tmux is in PACKAGES (agent-root)" '^tmux$' "$(printf '%s\n' "${PACKAGES[@]}")"
+
 if command -v shellcheck >/dev/null; then
     if shellcheck -x post-install.sh tests/test-post-install.sh; then echo "ok    shellcheck"
     else echo "FAIL  shellcheck"; fail=1; fi

@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# agent-root: a temporary sudo window for the agent, in a dedicated tmux session.
+# The sudo cache is tied to the terminal (tty), so your own terminal gets no access.
+# Limit: any process running as your user that sends commands to the "agent-root" pane can use
+# the window. Usage: agent-root start [minutes] | stop | status   (DRY_RUN=1 only prints)
+set -euo pipefail
+
+SESSION=agent-root
+DEFAULT=15   # minutes, when start gets none
+MAX=480      # longest window: 8 hours
+RENEW=240    # refresh sudo's 5 min idle timeout every 4 min
+STATE="$HOME/.local/state/agent-root"
+ASKPASS="$HOME/.local/bin/askpass-zenity"
+SELF="$HOME/.local/bin/agent-root"
+
+run() { if [ "${DRY_RUN:-0}" = 1 ]; then echo "DRY_RUN: $*"; else "$@"; fi; }
+pane() { run tmux send-keys -t "$SESSION" "$1" Enter; }
+
+# deadline: epoch second at which the current window ends.
+deadline() { echo $(($(cat "$STATE/auth") + $(cat "$STATE/minutes") * 60)); }
+
+# Runs inside the pane: refreshes the authorization and cuts it at the deadline (sudo -k).
+window() {
+  local end now step
+  end=$(deadline)
+  while now=$(date +%s); [ "$now" -lt "$end" ]; do
+    step=$((end - now))
+    [ "$step" -gt "$RENEW" ] && step=$RENEW
+    sleep "$step"
+    [ "$(date +%s)" -lt "$end" ] && sudo -n true >/dev/null 2>&1 || true
+  done
+  sudo -k
+  echo "$(date +%T) root window closed (sudo -k)"
+}
+
+start() {
+  local minutes=${1:-$DEFAULT}
+  if ! [[ $minutes =~ ^[1-9][0-9]{0,2}$ ]] || ((minutes > MAX)); then
+    echo "minutes must be a whole number from 1 to $MAX" >&2
+    exit 2
+  fi
+  echo "root window for $minutes minutes"
+  if tmux has-session -t "$SESSION" 2>/dev/null; then stop; fi
+  if [ "${DRY_RUN:-0}" != 1 ]; then mkdir -p "$STATE"; rm -f "$STATE/auth"; echo "$minutes" > "$STATE/minutes"; fi
+  run tmux new-session -d -s "$SESSION" -x 160 -y 40 bash
+  run sleep 1
+  # The authorization time is saved right after sudo -v; the deadline counts from it.
+  pane "sudo -k; SUDO_ASKPASS=\"$ASKPASS\" sudo -p \"agent-root: root window for $minutes minutes\" -A -v && { date +%s > \"$STATE/auth\"; \"$SELF\" window & }"
+  [ "${DRY_RUN:-0}" = 1 ] && return 0
+  for _ in $(seq 150); do
+    if [ -s "$STATE/auth" ]; then
+      echo "active: sudo allowed until $(date -d "@$(deadline)" +%T)"
+      return 0
+    fi
+    sleep 2
+  done
+  echo "no authorization (password cancelled or error); session kept for inspection" >&2
+  return 1
+}
+
+stop() {
+  if tmux has-session -t "$SESSION" 2>/dev/null; then
+    pane "sudo -k"   # drops this pane's authorization
+    run sleep 1
+    run tmux kill-session -t "$SESSION"
+    echo "stopped: session $SESSION closed"
+  else
+    echo "already stopped"
+  fi
+  [ "${DRY_RUN:-0}" = 1 ] || rm -f "$STATE/auth" "$STATE/minutes"
+}
+
+# Check: the session exists and password-less sudo works inside the pane.
+status() {
+  if ! tmux has-session -t "$SESSION" 2>/dev/null; then echo "closed (no session)"; return 0; fi
+  if [ ! -s "$STATE/auth" ]; then echo "session exists, but no authorization recorded"; return 1; fi
+  echo "session active; ends at $(date -d "@$(deadline)" +%T)"
+  rm -f "$STATE/rc"
+  pane "sudo -n true >/dev/null 2>&1; echo \$? > \"$STATE/rc\""
+  for _ in $(seq 10); do [ -s "$STATE/rc" ] && break; sleep 1; done
+  if [ "$(cat "$STATE/rc" 2>/dev/null)" = 0 ]; then
+    echo "sudo in the pane: valid"
+  else
+    echo "sudo in the pane: not authorized"; return 1
+  fi
+}
+
+case "${1:-}" in
+  start) start "${2:-}" ;;
+  stop) stop ;;
+  status) status ;;
+  window) window ;;
+  *) echo "usage: $(basename "$0") start [minutes]|stop|status" >&2; exit 2 ;;
+esac
