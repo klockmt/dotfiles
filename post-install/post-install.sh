@@ -47,6 +47,8 @@ PACKAGES=(
     nautilus
     # Super+B opens the default browser: xdg-settings finds it, gtk-launch starts it
     xdg-utils gtk3
+    # keyring for saved passwords (Chromium browsers, Electron apps, Nautilus); ly's PAM unlocks it at login
+    gnome-keyring seahorse
     # viewers for what the file manager opens: video and audio, images, PDF, archives, text and code
     vlc vlc-plugins-all loupe papers file-roller gnome-text-editor
 )
@@ -55,7 +57,7 @@ SYSTEM_UNITS=(
     ananicy-cpp.service scx_loader.service tuned.service tuned-ppd.service acpid.service
     lactd.service cachyos-rate-mirrors.timer systemd-oomd.service dmemcg-booster-system.service
 )
-USER_UNITS=(psd.service arch-update.timer dmemcg-booster-user.service)
+USER_UNITS=(psd.service arch-update.timer dmemcg-booster-user.service gnome-keyring-daemon.socket)
 SNAPPER_SETTINGS=(
     NUMBER_CLEANUP=yes NUMBER_MIN_AGE=1800 NUMBER_LIMIT=50 NUMBER_LIMIT_IMPORTANT=15
     TIMELINE_CREATE=no TIMELINE_CLEANUP=yes TIMELINE_MIN_AGE=1800

@@ -370,6 +370,9 @@ for bad in 0 abc 481 -5 08; do
     check "agent-root: rejects $bad minutes" 2 "$(ar start "$bad" >/dev/null; echo $?)"
 done
 check_grep "tmux is in PACKAGES (agent-root)" '^tmux$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "keyring: gnome-keyring is in PACKAGES (unlocked at login by ly's PAM)" '^gnome-keyring$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "keyring: seahorse is in PACKAGES (view and edit saved secrets)" '^seahorse$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "keyring: the daemon socket is a user unit" '^gnome-keyring-daemon\.socket$' "$(printf '%s\n' "${USER_UNITS[@]}")"
 
 if command -v shellcheck >/dev/null; then
     if shellcheck -x post-install.sh tests/test-post-install.sh; then echo "ok    shellcheck"
