@@ -49,6 +49,8 @@ PACKAGES=(
     xdg-utils gtk3
     # keyring for saved passwords (Chromium browsers, Electron apps, Nautilus); ly's PAM unlocks it at login
     gnome-keyring seahorse
+    # GTK3 theme that reads the same colours as GTK4 (gtk.css); Qt follows it through QT_QPA_PLATFORMTHEME=gtk3
+    adw-gtk-theme
     # viewers for what the file manager opens: video and audio, images, PDF, archives, text and code
     vlc vlc-plugins-all loupe papers file-roller gnome-text-editor
 )
@@ -378,6 +380,7 @@ setup_theme() {
     fi
     run gsettings set org.gnome.desktop.interface font-name "JetBrainsMono Nerd Font Mono 10" || warn "gsettings font failed"
     run gsettings set org.gnome.desktop.interface cursor-size 12 || warn "gsettings cursor size failed"
+    run gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark || warn "gsettings GTK theme failed"
     run gsettings set org.gnome.desktop.interface monospace-font-name "JetBrainsMono Nerd Font Mono 10" || warn "gsettings monospace font failed"
 }
 
@@ -447,6 +450,15 @@ hypr_compact() {
 # hypr_scale < hyprland.lua: monitor scale 1.25 ("auto" picks 1.5 on a 1920x1200 15" panel, which looks zoomed).
 hypr_scale() {
     sed 's/^\(\s*\)scale    = .*,$/\1scale    = 1.25,/'
+}
+
+# hypr_qt_theme < hyprland.lua: Qt apps take colours and the file dialog from the GTK3 theme
+# (adw-gtk3-dark), so the gtk.css palette covers GTK4, GTK3 and Qt. Adds the line once, after the cursor size.
+hypr_qt_theme() {
+    local src
+    src=$(cat)
+    if grep -q 'QT_QPA_PLATFORMTHEME' <<<"$src"; then printf '%s\n' "$src"; return 0; fi
+    sed 's/^\(\s*\)hl\.env("HYPRCURSOR_SIZE", .*)$/&\n\1hl.env("QT_QPA_PLATFORMTHEME", "gtk3")/' <<<"$src"
 }
 
 # hypr_touchpad_scroll < hyprland.lua: touchpad natural scroll on (inverted direction).
@@ -520,7 +532,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_touchpad_scroll | hypr_scale > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_qt_theme | hypr_touchpad_scroll | hypr_scale > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {

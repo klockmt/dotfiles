@@ -179,6 +179,13 @@ check_grep "cursor size: xcursor 12px" '^hl\.env\("XCURSOR_SIZE", "12"\)$' "$cs"
 check_grep "cursor size: hyprcursor 12px" '^hl\.env\("HYPRCURSOR_SIZE", "12"\)$' "$cs"
 check_grep "cursor size: GTK cursor is 12" 'cursor-size 12' "$(sed -n '/^setup_theme()/,/^}/p' post-install.sh)"
 check "cursor size: applying twice changes nothing" "$cs" "$(hypr_cursor_size <<<"$cs")"
+# Qt follows the GTK3 theme (colours and file dialog), so one palette covers GTK4, GTK3 and Qt.
+qt=$(hypr_qt_theme <<<$'hl.env("XCURSOR_SIZE", "12")\nhl.env("HYPRCURSOR_SIZE", "12")')
+check_grep "qt theme: Qt apps use the GTK3 platform theme" '^hl\.env\("QT_QPA_PLATFORMTHEME", "gtk3"\)$' "$qt"
+check "qt theme: applying twice changes nothing" "$qt" "$(hypr_qt_theme <<<"$qt")"
+check_grep "qt theme: hypr_qt_theme is part of setup_hypr" 'hypr_qt_theme' "$(sed -n '/^setup_hypr()/,/^}/p' post-install.sh)"
+check_grep "gtk3 theme: adw-gtk-theme is in PACKAGES" '^adw-gtk-theme$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "gtk3 theme: settings.ini names adw-gtk3-dark" '^gtk-theme-name=adw-gtk3-dark$' "$(cat files/home/.config/gtk-3.0/settings.ini)"
 ts=$(hypr_touchpad_scroll <<<'            natural_scroll = false,')
 check_grep "touchpad: natural scroll on (inverted)" '^            natural_scroll = true,$' "$ts"
 check "touchpad: applying twice changes nothing" "$ts" "$(hypr_touchpad_scroll <<<"$ts")"
@@ -283,6 +290,7 @@ chmod +x "$gs/gsettings"
 PATH="$gs:$PATH" bash -c 'source ./post-install.sh; setup_theme' >/dev/null 2>&1
 check_grep "theme: font set even when prefer-dark is already on" 'font-name JetBrainsMono Nerd Font Mono 10' "$(cat "$gslog" 2>/dev/null)"
 check_grep "theme: monospace font set even when prefer-dark is already on" 'monospace-font-name JetBrainsMono Nerd Font Mono 10' "$(cat "$gslog" 2>/dev/null)"
+check_grep "theme: GTK3 uses adw-gtk3-dark, so it reads the same palette as GTK4" 'gtk-theme adw-gtk3-dark' "$(cat "$gslog" 2>/dev/null)"
 rm -rf "$gs"
 check_grep "jq is in PACKAGES (audio module)" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
 
