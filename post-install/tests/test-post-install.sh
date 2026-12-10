@@ -125,7 +125,7 @@ check_grep "keybinds: Super+M maximizes (COSMIC)" '\+ M", hl\.dsp\.window\.fulls
 check_grep "keybinds: Super+Esc locks with hyprlock" 'hyprlock' "$kb"
 check_grep "keybinds: Super+Ctrl+left goes to previous workspace" 'CTRL \+ left", +hl\.dsp\.focus\(\{ workspace = "e-1" \}\)' "$kb"
 check "keybinds: Super_L launcher kept exactly once" 1 "$(grep -c '"Super_L"' <<<"$kb")"
-check_grep "keybinds: Alt+Tab cycles to the next window and raises it" 'hl\.bind\("ALT \+ Tab", function\(\)' "$(cat files/hypr/keybinds.lua)"
+check_grep "keybinds: Alt+Tab goes to the last window, on any workspace" 'hl\.bind\("ALT \+ Tab", hl\.dsp\.focus\(\{ last = true \}\)\)' "$(cat files/hypr/keybinds.lua)"
 check_grep "keybinds: Alt+Shift+Tab cycles back" 'ALT \+ SHIFT \+ Tab' "$(cat files/hypr/keybinds.lua)"
 check_grep "keybinds: Super+Tab kept" 'mainMod \.\. " \+ Tab"' "$(cat files/hypr/keybinds.lua)"
 check_grep "keybinds: Super+Y toggles tiling for the workspace (COSMIC)" 'hl\.bind\(mainMod \.\. " \+ Y", function\(\)' "$(cat files/hypr/keybinds.lua)"
