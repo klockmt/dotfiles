@@ -4,7 +4,7 @@
 
 -- Layout follows the COSMIC defaults (Pop!_OS 24.04). Super+S (special workspace) and
 -- Super+R (menu) keep their own meaning: COSMIC stacking and resize are not mapped.
--- Not mapped yet: Super+Y (tiling per workspace), Super+W (workspace overview),
+-- Not mapped yet: Super+W (workspace overview),
 -- Super+X (swap), Super+U/I (tiling tree), Super+Space (input source), Alt+arrows (monitors).
 
 local mainMod = "SUPER"
@@ -27,6 +27,47 @@ hl.bind(mainMod .. " + G", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + O", hl.dsp.layout("togglesplit"))    -- flips the split (dwindle only)
 hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+
+-- Super+Y: turn tiling off/on for the current workspace, like COSMIC. With tiling off,
+-- every window there floats, and new or moved-in windows float too. The state lives
+-- in memory: a config reload forgets it (windows keep their current floating state).
+local floatingWorkspaces = {}
+
+local function setFloat(w, on)
+    if w.floating ~= on then
+        hl.dispatch(hl.dsp.window.float({ action = on and "set" or "unset", window = w }))
+    end
+end
+
+hl.bind(mainMod .. " + Y", function()
+    local ws = hl.get_active_workspace()
+    if not ws then return end
+    local off = not floatingWorkspaces[ws.name]
+    floatingWorkspaces[ws.name] = off or nil
+    for _, w in ipairs(hl.get_workspace_windows(ws)) do
+        setFloat(w, off)
+    end
+    -- Tiling off: the active window goes to the monitor center and covers half
+    -- of its area: each side is sqrt(0.5) (~71%) of the logical monitor size,
+    -- so the monitor scale is respected.
+    local aw = hl.get_active_window()
+    local mon = aw and aw.monitor
+    if off and mon and aw.workspace and aw.workspace.name == ws.name then
+        local width  = math.floor(mon.width  / mon.scale * math.sqrt(0.5))
+        local height = math.floor(mon.height / mon.scale * math.sqrt(0.5))
+        hl.dispatch(hl.dsp.window.resize({ x = width, y = height, window = aw }))
+        hl.dispatch(hl.dsp.window.center({ window = aw }))
+    end
+    hl.notification.create({ text = off and "Tiling off" or "Tiling on", timeout = 1500, icon = "ok" })
+end)
+
+hl.on("window.open", function(w)
+    if w.workspace and floatingWorkspaces[w.workspace.name] then setFloat(w, true) end
+end)
+
+hl.on("window.move_to_workspace", function(w, ws)
+    if ws and floatingWorkspaces[ws.name] then setFloat(w, true) end
+end)
 
 -- Focus and move windows: arrows or Vim keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))

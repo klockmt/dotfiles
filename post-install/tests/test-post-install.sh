@@ -128,6 +128,9 @@ check "keybinds: Super_L launcher kept exactly once" 1 "$(grep -c '"Super_L"' <<
 check_grep "keybinds: Alt+Tab cycles to the next window and raises it" 'hl\.bind\("ALT \+ Tab", function\(\)' "$(cat files/hypr/keybinds.lua)"
 check_grep "keybinds: Alt+Shift+Tab cycles back" 'ALT \+ SHIFT \+ Tab' "$(cat files/hypr/keybinds.lua)"
 check_grep "keybinds: Super+Tab kept" 'mainMod \.\. " \+ Tab"' "$(cat files/hypr/keybinds.lua)"
+check_grep "keybinds: Super+Y toggles tiling for the workspace (COSMIC)" 'hl\.bind\(mainMod \.\. " \+ Y", function\(\)' "$(cat files/hypr/keybinds.lua)"
+check_grep "keybinds: tiling off floats new windows on that workspace" 'hl\.on\("window\.open"' "$(cat files/hypr/keybinds.lua)"
+check_grep "keybinds: tiling off centers the active window at half the screen area" 'math\.sqrt\(0\.5\)' "$(cat files/hypr/keybinds.lua)"
 check "keybinds: applying twice changes nothing" "$kb" "$(hypr_keybinds files/hypr/keybinds.lua <<<"$kb")"
 
 # OLED theme: pure black everywhere, dark GTK. Files live in files/home/.config and are copied by install_user_files.
