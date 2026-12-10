@@ -131,6 +131,10 @@ check_grep "keybinds: Super+Tab kept" 'mainMod \.\. " \+ Tab"' "$(cat files/hypr
 check_grep "keybinds: Super+Y toggles tiling for the workspace (COSMIC)" 'hl\.bind\(mainMod \.\. " \+ Y", function\(\)' "$(cat files/hypr/keybinds.lua)"
 check_grep "keybinds: tiling off floats new windows on that workspace" 'hl\.on\("window\.open"' "$(cat files/hypr/keybinds.lua)"
 check_grep "keybinds: tiling off centers the active window at half the screen area" 'math\.sqrt\(0\.5\)' "$(cat files/hypr/keybinds.lua)"
+check_grep "keybinds: Super+B opens the default web browser" '\+ B", hl\.dsp\.exec_cmd\(browser\)' "$(cat files/hypr/keybinds.lua)"
+check_grep "keybinds: browser is the xdg default, launched by gtk-launch" '^local browser = "gtk-launch \\"\$\(xdg-settings get default-web-browser\)\\""$' "$(cat files/hypr/keybinds.lua)"
+check_grep "browser: xdg-utils is in PACKAGES (xdg-settings)" '^xdg-utils$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "browser: gtk3 is in PACKAGES (gtk-launch)" '^gtk3$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check "keybinds: applying twice changes nothing" "$kb" "$(hypr_keybinds files/hypr/keybinds.lua <<<"$kb")"
 
 # OLED theme: pure black everywhere, dark GTK. Files live in files/home/.config and are copied by install_user_files.

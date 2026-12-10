@@ -45,6 +45,8 @@ PACKAGES=(
     profile-sync-daemon base-devel git rsync dkms zenity jq ttf-jetbrains-mono-nerd
     # file manager for Super+E (replaces the Dolphin of the base install; see hypr_file_manager)
     nautilus
+    # Super+B opens the default browser: xdg-settings finds it, gtk-launch starts it
+    xdg-utils gtk3
     # viewers for what the file manager opens: video and audio, images, PDF, archives, text and code
     vlc vlc-plugins-all loupe papers file-roller gnome-text-editor
 )
