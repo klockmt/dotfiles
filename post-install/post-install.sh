@@ -384,6 +384,12 @@ setup_theme() {
     run gsettings set org.gnome.desktop.interface monospace-font-name "JetBrainsMono Nerd Font Mono 10" || warn "gsettings monospace font failed"
 }
 
+# setup_harness: link the AI rules, skills and commit hook from ../harness into ~/.claude.
+setup_harness() {
+    say "AI harness"
+    DRY_RUN=$DRY_RUN "$HERE/../harness/install.sh"
+}
+
 setup_shell() {
     say "Login shell: fish"
     local fish=/usr/bin/fish current
@@ -596,6 +602,7 @@ main() {
     setup_btrfs
     install_glue
     setup_shell
+    setup_harness
     setup_hypr
     setup_theme
     setup_keyboard

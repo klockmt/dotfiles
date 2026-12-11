@@ -103,6 +103,11 @@ check_grep "remote access: only the tailnet interface is trusted" 'firewall-cmd 
 check_grep "remote access: nothing re-opens ssh to the LAN" '--add-service=ssh' "$ra" absent
 check_grep "remote access: firewalld is in PACKAGES" '^firewalld$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "remote access: main runs it" '^    setup_remote_access$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
+hn=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_harness' 2>&1)
+check_grep "harness: runs the harness installer" 'Linking the AI harness from .*/harness into ' "$hn"
+check_grep "harness: needs no root" 'sudo' "$hn" absent
+check_grep "harness: jq (used to edit settings.json) is in PACKAGES" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "harness: main runs it" '^    setup_harness$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
 check_grep "zenity is in PACKAGES (sudo askpass window)" '^zenity$' "$(printf '%s\n' "${PACKAGES[@]}")"
