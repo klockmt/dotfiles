@@ -26,6 +26,9 @@ All notable changes to this repo are listed here. The format follows
 - `harness/install.sh` registers rtk's Claude Code hook when rtk is installed.
 - `harness/AGENTS.md` gains a Simplicity section adapted from ponytail's ultra
   level, replacing the ponytail plugin. Docstrings only on API functions.
+- `harness/AGENTS.md` dependency rules keep "always" with one exception each:
+  pure code is not injected, and a library whose API already fits is not
+  wrapped.
 - `harness/AGENTS.md` gains a Code part (style, comments, dependencies,
   structure, formatting, logging) and more test rules, after Fabio Akita's
   recommended AGENTS.md.
