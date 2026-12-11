@@ -123,7 +123,8 @@ for c in 'uv tool install graphifyy' 'graphify install' 'npm install -g --prefix
          'claude plugin marketplace add DietrichGebert/ponytail' 'claude plugin install ponytail@ponytail' \
          'claude plugin marketplace add mksglu/context-mode' 'claude plugin install context-mode@context-mode' \
          'rtk init -g --hook-only --opencode --no-patch' 'ai-memory setup --agent open-code --yes' \
-         'opencode service set port 4096'; do
+         'opencode service set port 4096' \
+         'opencode plugin add @dietrichgebert/ponytail' 'opencode plugin add context-mode'; do
     check_grep "ai tools: runs $c" "^\+ $c" "$ai"
 done
 check_grep "ai tools: needs no root" 'sudo' "$ai" absent

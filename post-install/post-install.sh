@@ -392,7 +392,7 @@ setup_theme() {
 
 # setup_ai_tools: user-level AI tools and Claude Code plugins. Every command is safe to run again.
 setup_ai_tools() {
-    say "AI tools: graphify, playwright-cli, Claude plugins (ai-memory, ponytail, context-mode), rtk, ai-memory"
+    say "AI tools: graphify, playwright-cli, ai-memory, ponytail and context-mode plugins (Claude Code and OpenCode), rtk"
     case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
     run uv tool install graphifyy || warn "graphify install failed"
     run graphify install || warn "graphify skill install failed"
@@ -407,6 +407,9 @@ setup_ai_tools() {
     run rtk init -g --hook-only --opencode --no-patch || warn "rtk init failed"
     # OpenCode's background service defaults to ai-memory's port (49374): move it before ai-memory starts.
     run opencode service set port 4096 || warn "opencode service port not set"
+    # Same behavior and context layers as in Claude Code: OpenCode's own builds of ponytail and context-mode.
+    run opencode plugin add @dietrichgebert/ponytail || warn "OpenCode ponytail plugin failed"
+    run opencode plugin add context-mode || warn "OpenCode context-mode plugin failed"
     # Claude Code gets ai-memory from its plugin; setup adds the user service and wires OpenCode.
     run ai-memory setup --agent open-code --yes || warn "ai-memory setup failed: ai-memory doctor"
 }

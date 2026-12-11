@@ -21,8 +21,8 @@ All notable changes to this repo are listed here. The format follows
 - `post-install.sh` runs the harness installer as a user step.
 - `post-install.sh` installs the AI tools: docker (socket, no docker group),
   uv, rtk and ai-memory (AUR), graphify, playwright-cli, and the ai-memory,
-  ponytail and context-mode plugins for Claude Code. ai-memory and rtk are
-  wired into OpenCode too.
+  ponytail and context-mode plugins for Claude Code. ai-memory, rtk,
+  ponytail and context-mode are wired into OpenCode too.
 - `harness/install.sh` registers rtk's Claude Code hook when rtk is installed.
 - `harness/install.sh` turns off Claude Code's auto memory once ai-memory is
   installed, so ai-memory is the only memory between sessions. OpenCode has

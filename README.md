@@ -40,6 +40,7 @@ What it sets up:
 | commit-style skill | `~/.claude/skills/commit-style` → `harness/skills/commit-style` | read from `~/.claude/skills` |
 | Other skills | Claude's own and its plugins' | `~/.claude/skills` and `~/.claude/plugins/synced` |
 | Command rewrite (rtk) | `rtk hook claude` in `settings.json`, only when rtk is installed | rtk's own plugin, from `rtk init --opencode` (run by post-install) |
+| ponytail, context-mode | Claude Code plugins | OpenCode builds of the same plugins (post-install) |
 | Commit rules hook | `harness/hooks/commit-rules.sh` as a `PreToolUse` hook in `~/.claude/settings.json` | `harness/opencode/plugins/commit-rules`, which runs the same script |
 | MCP servers | context7 and playwright come from Claude's plugins | context7 and playwright from `harness/opencode/opencode.json` |
 | Playwright browser | `harness/claude/settings.json` (`env`): system Chromium, headless | same values in `harness/opencode/opencode.json` |
@@ -55,7 +56,7 @@ and context-mode plugins) are installed by `post-install.sh`
 (`setup_ai_tools`); [setup/README.md](setup/README.md) lists them.
 
 Claude Code only, by choice: claude.ai connectors (Google Drive, Canva,
-Chrome and so on), the ponytail, context-mode and security-guidance plugins.
+Chrome and so on) and the security-guidance plugin.
 
 ## Checks
 
