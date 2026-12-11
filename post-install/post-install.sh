@@ -39,8 +39,9 @@ PACKAGES=(
     python-pillow tailscale firewalld
     # root window for agents (agent-root)
     tmux
-    # AI and dev tools; npm brings npx, which starts the playwright MCP server, and nodejs runs the OpenCode plugin test
-    claude-code claude-desktop opencode nodejs npm
+    # AI and dev tools; npm brings npx, which starts the playwright MCP server (on chromium, see harness/claude/settings.json),
+    # and nodejs runs the OpenCode plugin test
+    claude-code claude-desktop opencode nodejs npm chromium
     # the rest
     profile-sync-daemon base-devel git rsync dkms zenity jq ttf-jetbrains-mono-nerd
     # file manager for Super+E (replaces the Dolphin of the base install; see hypr_file_manager)
