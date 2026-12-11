@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Runs every test suite in the repo. Run before each commit and push: ./check.sh
+# Needs no root and no network.
+set -uo pipefail
+cd "$(dirname "$0")" || exit 1
+
+failed=()
+suite() {   # suite NAME COMMAND...
+    local name=$1; shift
+    printf '\n### %s\n' "$name"
+    if "$@"; then return 0; fi
+    failed+=("$name")
+}
+
+suite "post-install"        bash post-install/tests/test-post-install.sh
+suite "harness: commit hook" bash harness/hooks/test-commit-rules.sh
+suite "harness: install"    bash harness/tests/test-install.sh
+suite "setup: python"       bash -c 'cd setup && python3 -m unittest discover -s tests'
+
+echo
+if (( ${#failed[@]} == 0 )); then echo "check: all suites passed"; exit 0; fi
+printf 'check: FAILED: %s\n' "${failed[@]}"
+exit 1
