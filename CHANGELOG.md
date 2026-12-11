@@ -24,6 +24,9 @@ All notable changes to this repo are listed here. The format follows
   ponytail and context-mode plugins for Claude Code. ai-memory, rtk,
   ponytail and context-mode are wired into OpenCode too.
 - `harness/install.sh` registers rtk's Claude Code hook when rtk is installed.
+- `harness/AGENTS.md` gains a Code part (style, comments, dependencies,
+  structure, formatting, logging) and more test rules, after Fabio Akita's
+  recommended AGENTS.md.
 - Browser automation goes through `playwright-cli` and its skill, installed by
   `post-install.sh` for both agents; `AGENTS.md` sends web search to Parallel
   Search and scraping to `playwright-cli`.
