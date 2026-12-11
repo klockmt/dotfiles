@@ -387,5 +387,30 @@ if command -v shellcheck >/dev/null; then
     else echo "FAIL  shellcheck"; fail=1; fi
 fi
 
+# Telegram/AyuGram theme: telegram-theme.py maps Telegram's night palette onto the desktop palette.
+tg=$(mktemp -d)
+python3 -I - "$tg/base.tdesktop-theme" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("colors.tdesktop-theme", "windowBg: #17212b; // bg\nwindowBgActive: #5288c1; // blue\nattentionButtonFg: #e53935; // red\nwindowSubTextFg: #708499; // grey\nhistoryPeer2NameFg: #7ed56f; // green\nshadowFg: #04080e56; // alpha\nmsgInBg: #182533; // bubble\ndialogsBg: windowBg; // ref\n")
+PY
+python3 -I tools/telegram-theme.py "$tg/base.tdesktop-theme" "$tg/out.tdesktop-theme" 2>/dev/null
+tgc=$(python3 -I -c 'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("colors.tdesktop-theme").decode())' "$tg/out.tdesktop-theme" 2>/dev/null)
+check_grep "telegram theme: main background is pure black" '^windowBg: #000000;' "$tgc"
+check_grep "telegram theme: blues take the accent hue (#0088ff)" '^windowBgActive: #1491ff;' "$tgc"
+check_grep "telegram theme: reds take the alert hue (#ff0000)" '^attentionButtonFg: #ff....;' "$tgc"
+check_grep "telegram theme: reds keep no green or blue" '^attentionButtonFg: #ff(..)\1;' "$tgc"
+check_grep "telegram theme: blue-grey text becomes plain grey" '^windowSubTextFg: #848484;' "$tgc"
+check_grep "telegram theme: other hues are kept" '^historyPeer2NameFg: #7ed56f;' "$tgc"
+check_grep "telegram theme: alpha is kept" '^shadowFg: #00000056;' "$tgc"
+check_grep "telegram theme: incoming bubble stays visible on black" '^msgInBg: #1a1a1a;' "$tgc"
+check_grep "telegram theme: references to other keys are kept" '^dialogsBg: windowBg;' "$tgc"
+check "telegram theme: chat background is a tiled image" 1 "$(python3 -I -c 'import sys,zipfile; print(int("tiled.png" in zipfile.ZipFile(sys.argv[1]).namelist()))' "$tg/out.tdesktop-theme" 2>/dev/null)"
+rm -rf "$tg"
+shipped=files/home/.local/share/telegram-themes/oled-black.tdesktop-theme
+check "telegram theme: shipped theme file exists" 0 "$([[ -f $shipped ]]; echo $?)"
+check_grep "telegram theme: shipped theme has the black background" '^windowBg: #000000;' "$(python3 -I -c 'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("colors.tdesktop-theme").decode())' "$shipped" 2>/dev/null)"
+check_grep "telegram theme: shipped theme has no night blue-grey left" '#17212b' "$(python3 -I -c 'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("colors.tdesktop-theme").decode())' "$shipped" 2>/dev/null)" absent
+
 if [[ $fail == 0 ]]; then echo "all passed"; else echo "SOME FAILED"; fi
 exit "$fail"

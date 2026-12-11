@@ -582,6 +582,8 @@ summary() {
   2. Check: snapper -c root list; systemctl --failed; systemctl --user --failed
   3. Log out and back in so fish becomes the login shell.
   4. The old limine.conf is on the ESP as limine.conf.pre-migration.
+  5. Telegram/AyuGram theme: send ~/.local/share/telegram-themes/oled-black.tdesktop-theme
+     to Saved Messages, open it from the chat and press Apply.
 EOF
 }
 
