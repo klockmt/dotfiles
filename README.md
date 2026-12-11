@@ -46,6 +46,12 @@ What it sets up:
 | MCP servers | context7 comes from Claude's plugins | context7 and Parallel Search from `harness/opencode/opencode.json` |
 | Browser (playwright-cli and its skill, no browser MCP) | `harness/claude/settings.json` (`env`): system Chromium, headless | the same variable from the fish shell (`post-install`) |
 
+Phone access (OpenCode only): with Tailscale logged in, the script moves
+OpenCode's background server to the Tailscale address. On the phone, turn
+Tailscale on, type `/web` in OpenCode on the PC and scan the QR code; the
+phone stays signed in afterwards. Undo with `opencode service unset hostname`
+and `opencode service restart`.
+
 `settings.json` and `opencode.json` are merged, never replaced: keys of your
 own stay. Anything the script replaces is kept once as `<name>.pre-harness`.
 The rules and skills are links, so an edit in the repo takes effect at once.

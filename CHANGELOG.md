@@ -39,6 +39,10 @@ All notable changes to this repo are listed here. The format follows
   tools (built-in-browser, chrome-browser, computer-use, docs,
   google-workspace). `harness/install.sh` now appends to the user's
   `permissions` and `skills` lists instead of replacing them.
+- `harness/install.sh` moves OpenCode's server to this machine's Tailscale
+  address when Tailscale is logged in, so a phone on the tailnet can use
+  OpenCode at home and away (pair it with `/web`). The LAN and the internet
+  cannot reach it.
 - OpenCode gets the Parallel Search MCP server (web search and fetch, no
   login), the same search Claude Code has through claude.ai.
 - `harness/install.sh` turns off Claude Code's auto memory once ai-memory is
