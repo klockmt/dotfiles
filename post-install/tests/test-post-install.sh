@@ -107,6 +107,8 @@ hn=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_harness' 2>&1)
 check_grep "harness: runs the harness installer" 'Linking the AI harness from .*/harness into ' "$hn"
 check_grep "harness: needs no root" 'sudo' "$hn" absent
 check_grep "harness: jq (used to edit settings.json) is in PACKAGES" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "harness: npm (npx starts the playwright MCP server) is in PACKAGES" '^npm$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "harness: nodejs (runs the OpenCode plugin test) is in PACKAGES" '^nodejs$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "harness: main runs it" '^    setup_harness$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
