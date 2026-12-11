@@ -9,7 +9,7 @@ with.
 | Folder | What it is |
 |--------|------------|
 | [post-install/](post-install/) | `post-install.sh`: packages, Limine + snapper, btrfs upkeep, tuning, Hyprland, theme, remote access. `files/` holds the files it installs; `tests/` checks it. |
-| [harness/](harness/) | AI agent setup: [AGENTS.md](harness/AGENTS.md) (global rules), [skills/](harness/skills/), [hooks/](harness/hooks/) and [install.sh](harness/install.sh), which links them into `~/.claude`. |
+| [harness/](harness/) | AI agent setup: [AGENTS.md](harness/AGENTS.md) (global rules for Claude Code and OpenCode), [skills/](harness/skills/), [hooks/](harness/hooks/) and [install.sh](harness/install.sh), which links them into `~/.claude` and `~/.config/opencode`. |
 | [setup/](setup/) | Reference for the Claude Code setup (plugins, MCP servers, memory, FCC route) with its helper scripts and their tests. See [setup/README.md](setup/README.md). |
 | [docs/](docs/) | [STATUS.md](docs/STATUS.md) (what works) and [PITFALLS.md](docs/PITFALLS.md) (bugs found and the rule each one left). |
 
@@ -32,8 +32,9 @@ DRY_RUN=1 harness/install.sh
 harness/install.sh
 ```
 
-It links `~/.claude/CLAUDE.md` to `harness/AGENTS.md` and
-`~/.claude/skills/commit-style` to `harness/skills/commit-style`, and registers
+It links `~/.claude/CLAUDE.md` and `~/.config/opencode/AGENTS.md` (OpenCode's
+global rules) to `harness/AGENTS.md`, links `~/.claude/skills/commit-style` to
+`harness/skills/commit-style`, and registers
 `harness/hooks/commit-rules.sh` as a `PreToolUse` hook in
 `~/.claude/settings.json`. Anything it replaces is kept once as
 `<name>.pre-harness`. Because these are links, an edit in the repo takes

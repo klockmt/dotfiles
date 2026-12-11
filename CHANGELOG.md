@@ -11,6 +11,8 @@ All notable changes to this repo are listed here. The format follows
 - `harness/install.sh` links the global agent rules, the commit-style skill
   and the commit hook into `~/.claude`, with `DRY_RUN=1` and backups of
   anything it replaces.
+- `harness/install.sh` also links OpenCode's global rules
+  (`~/.config/opencode/AGENTS.md`) to the same `harness/AGENTS.md`.
 - `post-install.sh` runs the harness installer as a user step.
 - `check.sh` runs every test suite in the repo.
 - `harness/` and `setup/` imported from the former `AGENTS.md` and `SETUP.md`
