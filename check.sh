@@ -15,6 +15,7 @@ suite() {   # suite NAME COMMAND...
 suite "post-install"        bash post-install/tests/test-post-install.sh
 suite "harness: commit hook" bash harness/hooks/test-commit-rules.sh
 suite "harness: install"    bash harness/tests/test-install.sh
+suite "harness: opencode plugin" node harness/tests/test-opencode-plugin.mjs
 suite "setup: python"       bash -c 'cd setup && python3 -m unittest discover -s tests'
 
 echo
