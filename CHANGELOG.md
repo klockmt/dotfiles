@@ -24,6 +24,8 @@ All notable changes to this repo are listed here. The format follows
   ponytail and context-mode plugins for Claude Code. ai-memory, rtk,
   ponytail and context-mode are wired into OpenCode too.
 - `harness/install.sh` registers rtk's Claude Code hook when rtk is installed.
+- OpenCode gets the Parallel Search MCP server (web search and fetch, no
+  login), the same search Claude Code has through claude.ai.
 - `harness/install.sh` turns off Claude Code's auto memory once ai-memory is
   installed, so ai-memory is the only memory between sessions. OpenCode has
   no memory of its own.
