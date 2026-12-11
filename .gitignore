@@ -1,10 +1,8 @@
-# Allowlist: this folder is the home directory copy. Ignore everything,
-# then re-include only the files that are versioned on purpose.
-*
-!.gitignore
-!.env.example
-!post-install/
-!post-install/**
-
 # Personal values and secrets never go in git (see .env.example).
 .env
+**/.env
+**/.claude/settings.local.json
+
+# Build and test leftovers
+__pycache__/
+*.pyc
