@@ -42,6 +42,8 @@ PACKAGES=(
     # AI and dev tools; npm brings npx, which starts the playwright MCP server (on chromium, see harness/claude/settings.json),
     # and nodejs runs the OpenCode plugin test
     claude-code claude-desktop opencode nodejs npm chromium
+    # containers (docker.socket; the user stays out of the docker group, so docker needs sudo) and Python tools (uv)
+    docker docker-compose uv
     # the rest
     profile-sync-daemon base-devel git rsync dkms zenity jq ttf-jetbrains-mono-nerd
     # file manager for Super+E (replaces the Dolphin of the base install; see hypr_file_manager)
@@ -59,6 +61,7 @@ SYSTEM_UNITS=(
     snapper-cleanup.timer limine-snapper-sync.service btrfs-scrub.timer btrfs-balance.timer
     ananicy-cpp.service scx_loader.service tuned.service tuned-ppd.service acpid.service
     lactd.service cachyos-rate-mirrors.timer systemd-oomd.service dmemcg-booster-system.service
+    docker.socket
 )
 USER_UNITS=(psd.service arch-update.timer dmemcg-booster-user.service gnome-keyring-daemon.socket)
 SNAPPER_SETTINGS=(
@@ -255,6 +258,8 @@ install_packages() {
     if grep -q AuthenticAMD /proc/cpuinfo; then
         run paru -S --needed ryzenadj-git ryzen_smu-dkms-git
     fi
+    # AI tools that only the AUR packages: rtk (command rewrite hook), ai-memory (memory between sessions)
+    run paru -S --needed rtk-bin ai-memory-bin
 }
 
 setup_limine() {
@@ -383,6 +388,27 @@ setup_theme() {
     run gsettings set org.gnome.desktop.interface cursor-size 12 || warn "gsettings cursor size failed"
     run gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark || warn "gsettings GTK theme failed"
     run gsettings set org.gnome.desktop.interface monospace-font-name "JetBrainsMono Nerd Font Mono 10" || warn "gsettings monospace font failed"
+}
+
+# setup_ai_tools: user-level AI tools and Claude Code plugins. Every command is safe to run again.
+setup_ai_tools() {
+    say "AI tools: graphify, playwright-cli, Claude plugins (ai-memory, ponytail, context-mode), rtk, ai-memory"
+    case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+    run uv tool install graphifyy || warn "graphify install failed"
+    run graphify install || warn "graphify skill install failed"
+    run npm install -g --prefix "$HOME/.local" @playwright/cli@latest || warn "playwright-cli install failed"
+    local repo plugin
+    for repo in akitaonrails/ai-memory DietrichGebert/ponytail mksglu/context-mode; do
+        plugin=${repo#*/}
+        run claude plugin marketplace add "$repo" || warn "marketplace $repo failed"
+        run claude plugin install "$plugin@$plugin" || warn "plugin $plugin failed"
+    done
+    # Hook-only: rtk's Claude Code hook is registered by harness/install.sh; this adds its OpenCode plugin.
+    run rtk init -g --hook-only --opencode --no-patch || warn "rtk init failed"
+    # OpenCode's background service defaults to ai-memory's port (49374): move it before ai-memory starts.
+    run opencode service set port 4096 || warn "opencode service port not set"
+    # Claude Code gets ai-memory from its plugin; setup adds the user service and wires OpenCode.
+    run ai-memory setup --agent open-code --yes || warn "ai-memory setup failed: ai-memory doctor"
 }
 
 # setup_harness: link the AI rules, skills and commit hook from ../harness into ~/.claude.
@@ -603,6 +629,7 @@ main() {
     setup_btrfs
     install_glue
     setup_shell
+    setup_ai_tools
     setup_harness
     setup_hypr
     setup_theme
