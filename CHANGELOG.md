@@ -19,15 +19,28 @@ All notable changes to this repo are listed here. The format follows
 - `post-install.sh` installs `nodejs`, `npm` and `chromium` for the MCP
   servers and the plugin test.
 - `post-install.sh` runs the harness installer as a user step.
+- `post-install.sh` installs the AI tools: docker (socket, no docker group),
+  uv, rtk and ai-memory (AUR), graphify, playwright-cli, and the ai-memory,
+  ponytail and context-mode plugins for Claude Code. ai-memory and rtk are
+  wired into OpenCode too.
+- `harness/install.sh` registers rtk's Claude Code hook when rtk is installed.
 - `check.sh` runs every test suite in the repo.
 - `harness/` and `setup/` imported from the former `AGENTS.md` and `SETUP.md`
   repos, with their history.
 
 ### Changed
 
+- playwright-cli drives the system Chromium instead of Brave.
+- `setup/README.md` describes the current machine; `setup/SETUP.md` is kept
+  as the audit of the previous one.
 - The repo holds only versioned files; the copy of the old home directory
   moved out, and `.gitignore` ignores by rule instead of an allowlist.
 - The commit-rules pointer in `harness/AGENTS.md` names its path in this repo.
+
+### Removed
+
+- The Free Claude Code route: `fcc` function, `nvidia-auto-proxy`,
+  `fcc-sync-models.py` and their tests. `setup/freellmapi` stays.
 
 ### Fixed
 

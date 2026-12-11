@@ -10,7 +10,7 @@ with.
 |--------|------------|
 | [post-install/](post-install/) | `post-install.sh`: packages, Limine + snapper, btrfs upkeep, tuning, Hyprland, theme, remote access. `files/` holds the files it installs; `tests/` checks it. |
 | [harness/](harness/) | AI agent setup: [AGENTS.md](harness/AGENTS.md) (global rules for Claude Code and OpenCode), [skills/](harness/skills/), [hooks/](harness/hooks/) and [install.sh](harness/install.sh), which links them into `~/.claude` and `~/.config/opencode`. |
-| [setup/](setup/) | Reference for the Claude Code setup (plugins, MCP servers, memory, FCC route) with its helper scripts and their tests. See [setup/README.md](setup/README.md). |
+| [setup/](setup/) | The AI tools on this machine: what is installed, what each agent gets, how a Bash call flows through the hooks ([setup/README.md](setup/README.md)); the freeLLMapi compose file; the audit of the previous machine. |
 | [docs/](docs/) | [STATUS.md](docs/STATUS.md) (what works) and [PITFALLS.md](docs/PITFALLS.md) (bugs found and the rule each one left). |
 
 ## New machine
@@ -39,6 +39,7 @@ What it sets up:
 | Global rules | `~/.claude/CLAUDE.md` → `harness/AGENTS.md` | `~/.config/opencode/AGENTS.md` → `harness/AGENTS.md` |
 | commit-style skill | `~/.claude/skills/commit-style` → `harness/skills/commit-style` | read from `~/.claude/skills` |
 | Other skills | Claude's own and its plugins' | `~/.claude/skills` and `~/.claude/plugins/synced` |
+| Command rewrite (rtk) | `rtk hook claude` in `settings.json`, only when rtk is installed | rtk's own plugin, from `rtk init --opencode` (run by post-install) |
 | Commit rules hook | `harness/hooks/commit-rules.sh` as a `PreToolUse` hook in `~/.claude/settings.json` | `harness/opencode/plugins/commit-rules`, which runs the same script |
 | MCP servers | context7 and playwright come from Claude's plugins | context7 and playwright from `harness/opencode/opencode.json` |
 | Playwright browser | `harness/claude/settings.json` (`env`): system Chromium, headless | same values in `harness/opencode/opencode.json` |
@@ -49,9 +50,12 @@ The rules and skills are links, so an edit in the repo takes effect at once.
 A hand-written `opencode.jsonc` stops the install; move it to
 `opencode.json` first.
 
-Not carried over to OpenCode: claude.ai connectors (Google Drive, Canva,
-Chrome and so on) belong to the Anthropic account, and the security-guidance
-plugin's hooks are written for Claude Code.
+The tools themselves (ai-memory, rtk, graphify, playwright-cli, the ponytail
+and context-mode plugins) are installed by `post-install.sh`
+(`setup_ai_tools`); [setup/README.md](setup/README.md) lists them.
+
+Claude Code only, by choice: claude.ai connectors (Google Drive, Canva,
+Chrome and so on), the ponytail, context-mode and security-guidance plugins.
 
 ## Checks
 
@@ -59,8 +63,8 @@ plugin's hooks are written for Claude Code.
 ./check.sh
 ```
 
-Runs every test suite: post-install, the commit hook, the harness installer,
-the OpenCode plugin (needs `node`) and the Python tests in `setup/`. No root and no network needed. Run it
+Runs every test suite: post-install, the commit hook, the harness installer
+and the OpenCode plugin (needs `node`). No root and no network needed. Run it
 before every commit.
 
 ## Personal data
