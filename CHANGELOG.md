@@ -13,6 +13,11 @@ All notable changes to this repo are listed here. The format follows
   anything it replaces.
 - `harness/install.sh` also links OpenCode's global rules
   (`~/.config/opencode/AGENTS.md`) to the same `harness/AGENTS.md`.
+- OpenCode gets the same setup as Claude Code: a plugin that enforces the
+  commit rules with the same `commit-rules.sh`, the context7 and playwright
+  MCP servers, and the skills of Claude's plugins.
+- `post-install.sh` installs `nodejs`, `npm` and `chromium` for the MCP
+  servers and the plugin test.
 - `post-install.sh` runs the harness installer as a user step.
 - `check.sh` runs every test suite in the repo.
 - `harness/` and `setup/` imported from the former `AGENTS.md` and `SETUP.md`
@@ -28,3 +33,6 @@ All notable changes to this repo are listed here. The format follows
 
 - The commit-style skill and the commit hook are installed and registered;
   before, the rules in `AGENTS.md` never reached Claude Code.
+- The playwright MCP server starts and opens pages, in both agents: `npx`
+  was missing, and it looked for Google Chrome instead of the installed
+  Chromium.

@@ -32,13 +32,26 @@ DRY_RUN=1 harness/install.sh
 harness/install.sh
 ```
 
-It links `~/.claude/CLAUDE.md` and `~/.config/opencode/AGENTS.md` (OpenCode's
-global rules) to `harness/AGENTS.md`, links `~/.claude/skills/commit-style` to
-`harness/skills/commit-style`, and registers
-`harness/hooks/commit-rules.sh` as a `PreToolUse` hook in
-`~/.claude/settings.json`. Anything it replaces is kept once as
-`<name>.pre-harness`. Because these are links, an edit in the repo takes
-effect at once.
+What it sets up:
+
+| | Claude Code | OpenCode |
+|-|-------------|----------|
+| Global rules | `~/.claude/CLAUDE.md` → `harness/AGENTS.md` | `~/.config/opencode/AGENTS.md` → `harness/AGENTS.md` |
+| commit-style skill | `~/.claude/skills/commit-style` → `harness/skills/commit-style` | read from `~/.claude/skills` |
+| Other skills | Claude's own and its plugins' | `~/.claude/skills` and `~/.claude/plugins/synced` |
+| Commit rules hook | `harness/hooks/commit-rules.sh` as a `PreToolUse` hook in `~/.claude/settings.json` | `harness/opencode/plugins/commit-rules`, which runs the same script |
+| MCP servers | context7 and playwright come from Claude's plugins | context7 and playwright from `harness/opencode/opencode.json` |
+| Playwright browser | `harness/claude/settings.json` (`env`): system Chromium, headless | same values in `harness/opencode/opencode.json` |
+
+`settings.json` and `opencode.json` are merged, never replaced: keys of your
+own stay. Anything the script replaces is kept once as `<name>.pre-harness`.
+The rules and skills are links, so an edit in the repo takes effect at once.
+A hand-written `opencode.jsonc` stops the install; move it to
+`opencode.json` first.
+
+Not carried over to OpenCode: claude.ai connectors (Google Drive, Canva,
+Chrome and so on) belong to the Anthropic account, and the security-guidance
+plugin's hooks are written for Claude Code.
 
 ## Checks
 
@@ -46,8 +59,8 @@ effect at once.
 ./check.sh
 ```
 
-Runs every test suite: post-install, the commit hook, the harness installer
-and the Python tests in `setup/`. No root and no network needed. Run it
+Runs every test suite: post-install, the commit hook, the harness installer,
+the OpenCode plugin (needs `node`) and the Python tests in `setup/`. No root and no network needed. Run it
 before every commit.
 
 ## Personal data
