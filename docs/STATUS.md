@@ -17,6 +17,7 @@ verifies a feature.
 | graphify skill in both agents | 2026-12-11 | `graphify install` wrote `~/.claude/skills/graphify` and left `harness/AGENTS.md` unchanged; OpenCode listed the skill. |
 | playwright-cli on the system Chromium | 2026-12-11 | `playwright-cli open https://example.com` → "Example Domain", then `close`. |
 | ponytail and context-mode plugins | 2026-12-11 | `claude plugin list` shows both enabled. Their hooks run from the next Claude Code session; not yet checked there. |
+| Claude Code auto memory off when ai-memory is installed | 2026-12-11 | `harness/tests/test-install.sh` ("memory: …"): off with ai-memory, untouched without it. On this machine `jq .autoMemoryEnabled ~/.claude/settings.json` → `false`. OpenCode 2.5.0 has no memory setting: its docs list none, and the `autoMemory*` strings in its binary are Claude Code's. |
 | Commit hook active in Claude Code | 2026-12-11 | In the same session, right after the install, the first `git commit` was denied with the commit rules as the reason. The retry went through. |
 | `post-install.sh` installs the harness (`setup_harness`) | 2026-12-11 | `post-install/tests/test-post-install.sh` checks the step in a dry run, with no sudo, and that `main` calls it. |
 | `post-install.sh` dry runs (`PORTABLE=0` and `1`) | 2026-12-06 | `post-install/tests/test-post-install.sh`. |

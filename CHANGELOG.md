@@ -24,6 +24,9 @@ All notable changes to this repo are listed here. The format follows
   ponytail and context-mode plugins for Claude Code. ai-memory and rtk are
   wired into OpenCode too.
 - `harness/install.sh` registers rtk's Claude Code hook when rtk is installed.
+- `harness/install.sh` turns off Claude Code's auto memory once ai-memory is
+  installed, so ai-memory is the only memory between sessions. OpenCode has
+  no memory of its own.
 - `check.sh` runs every test suite in the repo.
 - `harness/` and `setup/` imported from the former `AGENTS.md` and `SETUP.md`
   repos, with their history.
