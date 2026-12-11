@@ -24,6 +24,9 @@ All notable changes to this repo are listed here. The format follows
   ponytail and context-mode plugins for Claude Code. ai-memory, rtk,
   ponytail and context-mode are wired into OpenCode too.
 - `harness/install.sh` registers rtk's Claude Code hook when rtk is installed.
+- Browser automation goes through `playwright-cli` and its skill, installed by
+  `post-install.sh` for both agents; `AGENTS.md` sends web search to Parallel
+  Search and scraping to `playwright-cli`.
 - OpenCode hides the five claude.ai account skills that need Claude-only
   tools (built-in-browser, chrome-browser, computer-use, docs,
   google-workspace). `harness/install.sh` now appends to the user's
@@ -47,6 +50,9 @@ All notable changes to this repo are listed here. The format follows
 - The commit-rules pointer in `harness/AGENTS.md` names its path in this repo.
 
 ### Removed
+
+- The playwright MCP server: `harness/install.sh` drops the old OpenCode entry,
+  and the Claude Code plugin is disabled (playwright-cli replaces it).
 
 - The Free Claude Code route: `fcc` function, `nvidia-auto-proxy`,
   `fcc-sync-models.py` and their tests. `setup/freellmapi` stays.

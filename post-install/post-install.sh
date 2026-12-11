@@ -397,6 +397,7 @@ setup_ai_tools() {
     run uv tool install graphifyy || warn "graphify install failed"
     run graphify install || warn "graphify skill install failed"
     run npm install -g --prefix "$HOME/.local" @playwright/cli@latest || warn "playwright-cli install failed"
+    run playwright-cli install --skills claude --global || warn "playwright-cli skill not installed"
     local repo plugin
     for repo in akitaonrails/ai-memory DietrichGebert/ponytail mksglu/context-mode; do
         plugin=${repo#*/}

@@ -42,8 +42,8 @@ What it sets up:
 | Command rewrite (rtk) | `rtk hook claude` in `settings.json`, only when rtk is installed | rtk's own plugin, from `rtk init --opencode` (run by post-install) |
 | ponytail, context-mode | Claude Code plugins | OpenCode builds of the same plugins (post-install) |
 | Commit rules hook | `harness/hooks/commit-rules.sh` as a `PreToolUse` hook in `~/.claude/settings.json` | `harness/opencode/plugins/commit-rules`, which runs the same script |
-| MCP servers | context7 and playwright come from Claude's plugins | context7, playwright and Parallel Search from `harness/opencode/opencode.json` |
-| Playwright browser | `harness/claude/settings.json` (`env`): system Chromium, headless | same values in `harness/opencode/opencode.json` |
+| MCP servers | context7 comes from Claude's plugins | context7 and Parallel Search from `harness/opencode/opencode.json` |
+| Browser (playwright-cli and its skill, no browser MCP) | `harness/claude/settings.json` (`env`): system Chromium, headless | the same variable from the fish shell (`post-install`) |
 
 `settings.json` and `opencode.json` are merged, never replaced: keys of your
 own stay. Anything the script replaces is kept once as `<name>.pre-harness`.
