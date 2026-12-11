@@ -24,6 +24,8 @@ All notable changes to this repo are listed here. The format follows
   ponytail and context-mode plugins for Claude Code. ai-memory, rtk,
   ponytail and context-mode are wired into OpenCode too.
 - `harness/install.sh` registers rtk's Claude Code hook when rtk is installed.
+- `harness/AGENTS.md` gains a Simplicity section adapted from ponytail's ultra
+  level, replacing the ponytail plugin. Docstrings only on API functions.
 - `harness/AGENTS.md` gains a Code part (style, comments, dependencies,
   structure, formatting, logging) and more test rules, after Fabio Akita's
   recommended AGENTS.md.
@@ -53,6 +55,9 @@ All notable changes to this repo are listed here. The format follows
 - The commit-rules pointer in `harness/AGENTS.md` names its path in this repo.
 
 ### Removed
+
+- The ponytail plugin from both agents and from `post-install.sh`, with its
+  `~/.config/ponytail/config.json`: its rules now live in `harness/AGENTS.md`.
 
 - The playwright MCP server: `harness/install.sh` drops the old OpenCode entry,
   and the Claude Code plugin is disabled (playwright-cli replaces it).

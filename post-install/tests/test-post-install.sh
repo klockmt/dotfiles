@@ -120,17 +120,17 @@ check_grep "ai tools: rtk and ai-memory come from the AUR" 'paru -S --needed rtk
 ai=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_ai_tools' 2>&1)
 for c in 'uv tool install graphifyy' 'graphify install' 'npm install -g --prefix .*/\.local @playwright/cli@latest' 'playwright-cli install --skills claude --global' \
          'claude plugin marketplace add akitaonrails/ai-memory' 'claude plugin install ai-memory@ai-memory' \
-         'claude plugin marketplace add DietrichGebert/ponytail' 'claude plugin install ponytail@ponytail' \
          'claude plugin marketplace add mksglu/context-mode' 'claude plugin install context-mode@context-mode' \
          'rtk init -g --hook-only --opencode --no-patch' 'ai-memory setup --agent open-code --yes' \
          'opencode service set port 4096' \
-         'opencode plugin add @dietrichgebert/ponytail' 'opencode plugin add context-mode'; do
+         'opencode plugin add context-mode'; do
     check_grep "ai tools: runs $c" "^\+ $c" "$ai"
 done
 check_grep "ai tools: needs no root" 'sudo' "$ai" absent
 mainb=$(sed -n '/^main()/,/^}/p' post-install.sh)
 check "ai tools: main installs the tools before linking the harness" "setup_ai_tools setup_harness" "$(grep -oE 'setup_ai_tools|setup_harness' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
-check_grep "ponytail: default level is full" '"defaultMode": "full"' "$(cat files/home/.config/ponytail/config.json 2>/dev/null)"
+check_grep "ponytail: no longer installed (its rules live in harness/AGENTS.md)" 'ponytail' "$ai" absent
+check "ponytail: no config file shipped" "absent" "$([[ -e files/home/.config/ponytail ]] && echo present || echo absent)"
 check_grep "playwright-cli: the shell drives the system Chromium" '^set -gx PLAYWRIGHT_MCP_EXECUTABLE_PATH /usr/bin/chromium$' "$(cat files/home/.config/fish/conf.d/playwright.fish 2>/dev/null)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent

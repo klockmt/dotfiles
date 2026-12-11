@@ -40,7 +40,8 @@ What it sets up:
 | commit-style skill | `~/.claude/skills/commit-style` → `harness/skills/commit-style` | read from `~/.claude/skills` |
 | Other skills | Claude's own and its plugins' | `~/.claude/skills` and `~/.claude/plugins/synced` |
 | Command rewrite (rtk) | `rtk hook claude` in `settings.json`, only when rtk is installed | rtk's own plugin, from `rtk init --opencode` (run by post-install) |
-| ponytail, context-mode | Claude Code plugins | OpenCode builds of the same plugins (post-install) |
+| context-mode | Claude Code plugin | OpenCode build of the same plugin (post-install) |
+| Simplicity rules (from ponytail's ultra level) | `harness/AGENTS.md`, no plugin | same file |
 | Commit rules hook | `harness/hooks/commit-rules.sh` as a `PreToolUse` hook in `~/.claude/settings.json` | `harness/opencode/plugins/commit-rules`, which runs the same script |
 | MCP servers | context7 comes from Claude's plugins | context7 and Parallel Search from `harness/opencode/opencode.json` |
 | Browser (playwright-cli and its skill, no browser MCP) | `harness/claude/settings.json` (`env`): system Chromium, headless | the same variable from the fish shell (`post-install`) |
@@ -51,8 +52,8 @@ The rules and skills are links, so an edit in the repo takes effect at once.
 A hand-written `opencode.jsonc` stops the install; move it to
 `opencode.json` first.
 
-The tools themselves (ai-memory, rtk, graphify, playwright-cli, the ponytail
-and context-mode plugins) are installed by `post-install.sh`
+The tools themselves (ai-memory, rtk, graphify, playwright-cli, the
+context-mode plugin) are installed by `post-install.sh`
 (`setup_ai_tools`); [setup/README.md](setup/README.md) lists them.
 
 Claude Code only, by choice: claude.ai connectors (Google Drive, Canva,
