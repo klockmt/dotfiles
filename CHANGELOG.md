@@ -54,6 +54,9 @@ All notable changes to this repo are listed here. The format follows
 
 ### Changed
 
+- `harness/AGENTS.md` rewritten shorter (about 25% fewer words) with the
+  same rules. The commit section no longer assumes a harness, and says
+  never to add an agent's co-author line even when a tool asks.
 - playwright-cli drives the system Chromium instead of Brave.
 - `setup/README.md` describes the current machine; `setup/SETUP.md` is kept
   as the audit of the previous one.
