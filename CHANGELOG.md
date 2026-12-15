@@ -55,6 +55,10 @@ All notable changes to this repo are listed here. The format follows
 - `harness/AGENTS.md` tells both agents to read PDF and Office files through
   `markitdown <file>` on demand, with no MCP server.
 - `check.sh` runs every test suite in the repo.
+- `harness/token-eco`: plan for a token-saving OpenCode plugin, a probe
+  plugin that logs the tokens of tool definitions per request, and a
+  read-only report of token use, tool failures and failure loops from
+  OpenCode's sessions.
 - `harness/` and `setup/` imported from the former `AGENTS.md` and `SETUP.md`
   repos, with their history.
 
