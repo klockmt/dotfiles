@@ -65,6 +65,8 @@ All notable changes to this repo are listed here. The format follows
 - The commit-rules pointer in `harness/AGENTS.md` names its path in this repo.
 - `harness/AGENTS.md` states "run the check before every commit and push"
   once, under Tests, instead of twice.
+- The `harness/AGENTS.md` typing rule bans loose maps in any language, not
+  only Python's `Dict`.
 
 ### Removed
 
