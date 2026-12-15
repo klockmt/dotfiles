@@ -63,6 +63,8 @@ All notable changes to this repo are listed here. The format follows
 - The repo holds only versioned files; the copy of the old home directory
   moved out, and `.gitignore` ignores by rule instead of an allowlist.
 - The commit-rules pointer in `harness/AGENTS.md` names its path in this repo.
+- `harness/AGENTS.md` states "run the check before every commit and push"
+  once, under Tests, instead of twice.
 
 ### Removed
 
