@@ -44,6 +44,8 @@ PACKAGES=(
     claude-code claude-desktop opencode nodejs npm chromium
     # containers (docker.socket; the user stays out of the docker group, so docker needs sudo) and Python tools (uv)
     docker docker-compose uv
+    # secret scan of git history before a push
+    gitleaks
     # the rest
     profile-sync-daemon base-devel git rsync dkms zenity jq ttf-jetbrains-mono-nerd
     # file manager for Super+E (replaces the Dolphin of the base install; see hypr_file_manager)

@@ -112,7 +112,7 @@ check_grep "harness: nodejs (runs the OpenCode plugin test) is in PACKAGES" '^no
 check_grep "harness: chromium (the playwright MCP browser) is in PACKAGES" '^chromium$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "harness: main runs it" '^    setup_harness$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
 pk=$(printf '%s\n' "${PACKAGES[@]}")
-for k in docker docker-compose uv; do check_grep "ai tools: $k is in PACKAGES" "^$k\$" "$pk"; done
+for k in docker docker-compose uv gitleaks; do check_grep "ai tools: $k is in PACKAGES" "^$k\$" "$pk"; done
 check_grep "ai tools: docker.socket is enabled" '^docker\.socket$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
 check_grep "ai tools: the user is never put in the docker group (root by another name)" 'usermod.*docker|gpasswd.*docker' "$(cat post-install.sh)" absent
 ip=$(DRY_RUN=1 bash -c 'source ./post-install.sh; install_packages' 2>&1)
