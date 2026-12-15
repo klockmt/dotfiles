@@ -60,6 +60,10 @@ All notable changes to this repo are listed here. The format follows
 
 ### Changed
 
+- Docs put OpenCode first: it is the agent used day to day, with Claude
+  models through its `claude-agent` provider; Claude Code is the SDK backend
+  and fallback. The README tables, the session and shell-call diagrams and
+  the useful commands now describe OpenCode, and a new tool must work there.
 - `harness/AGENTS.md` rewritten shorter (about 25% fewer words) with the
   same rules. The commit section no longer assumes a harness, and says
   never to add an agent's co-author line even when a tool asks.
