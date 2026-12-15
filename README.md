@@ -43,7 +43,6 @@ What it sets up:
 | commit-style skill | read from `~/.claude/skills` | `~/.claude/skills/commit-style` → `harness/skills/commit-style` |
 | Other skills | `~/.claude/skills`, `~/.claude/plugins/synced`, ai-memory's in `~/.agents/skills` | Claude's own and its plugins' |
 | Commit rules | `harness/opencode/plugins/commit-rules`, which runs `harness/hooks/commit-rules.sh` | the same script as a `PreToolUse` hook in `~/.claude/settings.json` |
-| Security warnings (Anthropic's security-guidance, synced from claude.ai) | `harness/opencode/plugins/security-guidance` runs its hook after each edit, write and shell call: pattern warnings, and a search of new commits for live keys; its LLM reviews stay off | the plugin itself, with its LLM reviews |
 | Command rewrite (rtk) | rtk's own plugin, from `rtk init --opencode` (run by post-install) | `rtk hook claude` in `settings.json`, only when rtk is installed |
 | Memory (ai-memory) | plugin, MCP bridge and skills from `ai-memory setup` (post-install) | Claude Code plugin |
 | context-mode | OpenCode build of the plugin (post-install) | Claude Code plugin |
@@ -69,9 +68,8 @@ playwright-cli, the context-mode plugins) are installed by `post-install.sh`
 (`PACKAGES`, `setup_ai_tools`); [setup/README.md](setup/README.md) lists them.
 
 A new tool or plugin goes in only if it works in OpenCode; Claude Code gets it
-too when it can. Claude Code only: the claude.ai connectors (Google Drive,
-Canva, Chrome and so on), which need a sign-in per service, and the
-security-guidance LLM reviews, which run on Claude Code's Stop hook.
+too when it can. Claude Code only, by choice: claude.ai connectors (Google
+Drive, Canva, Chrome and so on) and the security-guidance plugin.
 
 ## Checks
 

@@ -54,10 +54,6 @@ All notable changes to this repo are listed here. The format follows
   before a push.
 - `harness/AGENTS.md` tells both agents to read PDF and Office files through
   `markitdown <file>` on demand, with no MCP server.
-- OpenCode gets the security-guidance warnings: a plugin runs the synced
-  security-guidance hook after each edit, write and shell call, so the model
-  sees its pattern warnings and the live keys it finds in new commits. Its
-  LLM reviews stay Claude Code only.
 - `check.sh` runs every test suite in the repo.
 - `harness/` and `setup/` imported from the former `AGENTS.md` and `SETUP.md`
   repos, with their history.

@@ -16,7 +16,6 @@ suite "post-install"        bash post-install/tests/test-post-install.sh
 suite "harness: commit hook" bash harness/hooks/test-commit-rules.sh
 suite "harness: install"    bash harness/tests/test-install.sh
 suite "harness: opencode plugin" node harness/tests/test-opencode-plugin.mjs
-suite "harness: opencode security plugin" node harness/tests/test-opencode-security-plugin.mjs
 
 echo
 if (( ${#failed[@]} == 0 )); then echo "check: all suites passed"; exit 0; fi
