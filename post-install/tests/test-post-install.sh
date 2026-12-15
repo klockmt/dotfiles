@@ -118,7 +118,7 @@ check_grep "ai tools: the user is never put in the docker group (root by another
 ip=$(DRY_RUN=1 bash -c 'source ./post-install.sh; install_packages' 2>&1)
 check_grep "ai tools: rtk and ai-memory come from the AUR" 'paru -S --needed rtk-bin ai-memory-bin' "$ip"
 ai=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_ai_tools' 2>&1)
-for c in 'uv tool install graphifyy' 'graphify install' 'npm install -g --prefix .*/\.local @playwright/cli@latest' 'playwright-cli install --skills claude --global' \
+for c in 'uv tool install graphifyy' 'graphify install' 'uv tool install markitdown\[pdf,docx,pptx,xlsx,xls,outlook\]' 'npm install -g --prefix .*/\.local @playwright/cli@latest' 'playwright-cli install --skills claude --global' \
          'claude plugin marketplace add akitaonrails/ai-memory' 'claude plugin install ai-memory@ai-memory' \
          'claude plugin marketplace add mksglu/context-mode' 'claude plugin install context-mode@context-mode' \
          'rtk init -g --hook-only --opencode --no-patch' 'ai-memory setup --agent open-code --yes' \

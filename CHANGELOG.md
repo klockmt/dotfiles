@@ -48,6 +48,8 @@ All notable changes to this repo are listed here. The format follows
 - `harness/install.sh` turns off Claude Code's auto memory once ai-memory is
   installed, so ai-memory is the only memory between sessions. OpenCode has
   no memory of its own.
+- `post-install.sh` installs the markitdown CLI (document extras only, no
+  audio upload).
 - `check.sh` runs every test suite in the repo.
 - `harness/` and `setup/` imported from the former `AGENTS.md` and `SETUP.md`
   repos, with their history.
