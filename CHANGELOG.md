@@ -61,6 +61,13 @@ All notable changes to this repo are listed here. The format follows
   OpenCode's sessions.
 - `harness/` and `setup/` imported from the former `AGENTS.md` and `SETUP.md`
   repos, with their history.
+- OpenCode shows the Claude plan usage (5-hour and weekly windows) of the
+  Claude Agent provider: in the prompt footer (`Claude 5h 40% · 7d 29%`,
+  yellow from 75%, red from 90%) and in a `/claude-usage` dialog with reset
+  times and extra usage. OpenCode's own `/usage` is unchanged. The plugin
+  reads the usage Claude Code reports with each reply, so it needs no token
+  or network and updates only when a Claude Agent reply arrives.
+  `harness/install.sh` registers it in `~/.config/opencode/cli.json`.
 
 ### Changed
 

@@ -43,6 +43,7 @@ What it sets up:
 | commit-style skill | read from `~/.claude/skills` | `~/.claude/skills/commit-style` → `harness/skills/commit-style` |
 | Other skills | `~/.claude/skills`, `~/.claude/plugins/synced`, ai-memory's in `~/.agents/skills` | Claude's own and its plugins' |
 | Commit rules | `harness/opencode/plugins/commit-rules`, which runs `harness/hooks/commit-rules.sh` | the same script as a `PreToolUse` hook in `~/.claude/settings.json` |
+| Claude plan usage | `harness/opencode/plugins/claude-usage` (TUI, in `cli.json`): footer and `/claude-usage` | its own `/usage` |
 | Command rewrite (rtk) | rtk's own plugin, from `rtk init --opencode` (run by post-install) | `rtk hook claude` in `settings.json`, only when rtk is installed |
 | Memory (ai-memory) | plugin, MCP bridge and skills from `ai-memory setup` (post-install) | Claude Code plugin |
 | context-mode | OpenCode build of the plugin (post-install) | Claude Code plugin |
