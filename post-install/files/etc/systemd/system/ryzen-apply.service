@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply the ryzenadj power limits for the current power source
+# Ordered after the sleep targets so the run that resume triggers happens once the system is awake.
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+ConditionPathExists=/usr/bin/ryzenadj
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ryzen-apply
+
+[Install]
+WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

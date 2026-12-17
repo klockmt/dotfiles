@@ -1,0 +1,9 @@
+#!/bin/bash
+# Applies the ryzenadj limits for the current power source, at boot and after resume
+# (ryzen-apply.service). The udev rule covers plug/unplug only; without this the firmware's
+# own 23 W stayed until the charger moved. Paths are variables so tests can use fakes.
+ADP_ONLINE=${ADP_ONLINE:-/sys/class/power_supply/ADP0/online}
+RYZEN_BIN=${RYZEN_BIN:-/usr/local/bin}
+[[ -r $ADP_ONLINE ]] || exit 0   # no ADP0 (e.g. a desktop): nothing to choose
+if [[ $(<"$ADP_ONLINE") == 1 ]]; then exec "$RYZEN_BIN/ryzen-ac.sh"; fi
+exec "$RYZEN_BIN/ryzen-bat.sh"

@@ -107,3 +107,7 @@ All notable changes to this repo are listed here. The format follows
 - The playwright MCP server starts and opens pages, in both agents: `npx`
   was missing, and it looked for Google Chrome instead of the installed
   Chromium.
+- The ryzenadj power limits (33 W on the charger, battery profile off it)
+  apply at boot and after resume too, through `ryzen-apply.service`;
+  before, the udev rule only fired on plug/unplug and the firmware's 23 W
+  stayed until the charger moved.

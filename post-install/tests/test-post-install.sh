@@ -411,6 +411,27 @@ check_grep "keyring: gnome-keyring is in PACKAGES (unlocked at login by ly's PAM
 check_grep "keyring: seahorse is in PACKAGES (view and edit saved secrets)" '^seahorse$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "keyring: the daemon socket is a user unit" '^gnome-keyring-daemon\.socket$' "$(printf '%s\n' "${USER_UNITS[@]}")"
 
+# ryzen-apply: the udev rule fires only on plug/unplug, so boot and resume kept the firmware's
+# 23 W until the charger moved. ryzen-apply picks the profile from the charger state; fakes stand in for ryzenadj.
+ry=$(mktemp -d)
+for p in ac bat; do printf '#!/bin/sh\necho %s\n' "$p" > "$ry/ryzen-$p.sh"; chmod +x "$ry/ryzen-$p.sh"; done
+apply() { ADP_ONLINE=$ry/online RYZEN_BIN=$ry files/usr/local/bin/ryzen-apply 2>&1; echo "rc=$?"; }
+echo 1 > "$ry/online"; check "ryzen-apply: charger in runs ryzen-ac.sh" $'ac\nrc=0' "$(apply)"
+echo 0 > "$ry/online"; check "ryzen-apply: on battery runs ryzen-bat.sh" $'bat\nrc=0' "$(apply)"
+rm "$ry/online";       check "ryzen-apply: no ADP0 (desktop) does nothing" 'rc=0' "$(apply)"
+rm -rf "$ry"
+unit=$(cat files/etc/systemd/system/ryzen-apply.service 2>/dev/null)
+check_grep "ryzen-apply.service runs ryzen-apply" '^ExecStart=/usr/local/bin/ryzen-apply$' "$unit"
+check_grep "ryzen-apply.service runs at boot" '^WantedBy=.*multi-user\.target' "$unit"
+check_grep "ryzen-apply.service runs again after suspend" '^WantedBy=.*suspend\.target' "$unit"
+check_grep "ryzen-apply.service starts after resume, not before sleep" '^After=.*suspend\.target' "$unit"
+check_grep "ryzen-apply.service is enabled" '^ryzen-apply\.service$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
+# put_file stays quiet when the host already has the file; replace it so the result does not depend on the host.
+ig=$(DRY_RUN=1 bash -c 'source ./post-install.sh; put_file() { echo "put $2"; }; install_user_files() { :; }; install_glue' 2>&1)
+check_grep "install_glue: installs ryzen-apply" '/usr/local/bin/ryzen-apply' "$ig"
+check_grep "install_glue: installs the unit" 'ryzen-apply\.service' "$ig"
+check_grep "install_glue: reloads systemd after adding the unit" 'systemctl daemon-reload' "$ig"
+
 if command -v shellcheck >/dev/null; then
     if shellcheck -x post-install.sh tests/test-post-install.sh; then echo "ok    shellcheck"
     else echo "FAIL  shellcheck"; fail=1; fi

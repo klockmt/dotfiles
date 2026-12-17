@@ -63,7 +63,7 @@ SYSTEM_UNITS=(
     snapper-cleanup.timer limine-snapper-sync.service btrfs-scrub.timer btrfs-balance.timer
     ananicy-cpp.service scx_loader.service tuned.service tuned-ppd.service acpid.service
     lactd.service cachyos-rate-mirrors.timer systemd-oomd.service dmemcg-booster-system.service
-    docker.socket
+    docker.socket ryzen-apply.service
 )
 USER_UNITS=(psd.service arch-update.timer dmemcg-booster-user.service gnome-keyring-daemon.socket)
 SNAPPER_SETTINGS=(
@@ -360,6 +360,10 @@ install_glue() {
     put_file "$HERE/files/etc/udev/rules.d/99-ryzenadj.rules" /etc/udev/rules.d/99-ryzenadj.rules 644
     put_file "$HERE/files/usr/local/bin/ryzen-ac.sh" /usr/local/bin/ryzen-ac.sh 755
     put_file "$HERE/files/usr/local/bin/ryzen-bat.sh" /usr/local/bin/ryzen-bat.sh 755
+    # Boot and resume -> the same limits; udev only sees plug/unplug.
+    put_file "$HERE/files/usr/local/bin/ryzen-apply" /usr/local/bin/ryzen-apply 755
+    put_file "$HERE/files/etc/systemd/system/ryzen-apply.service" /etc/systemd/system/ryzen-apply.service 644
+    sudo_run systemctl daemon-reload
     sudo_run udevadm control --reload
     install_user_files
 }
