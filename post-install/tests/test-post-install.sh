@@ -411,26 +411,33 @@ check_grep "keyring: gnome-keyring is in PACKAGES (unlocked at login by ly's PAM
 check_grep "keyring: seahorse is in PACKAGES (view and edit saved secrets)" '^seahorse$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "keyring: the daemon socket is a user unit" '^gnome-keyring-daemon\.socket$' "$(printf '%s\n' "${USER_UNITS[@]}")"
 
-# ryzen-apply: the udev rule fires only on plug/unplug, so boot and resume kept the firmware's
-# 23 W until the charger moved. ryzen-apply picks the profile from the charger state; fakes stand in for ryzenadj.
-ry=$(mktemp -d)
-for p in ac bat; do printf '#!/bin/sh\necho %s\n' "$p" > "$ry/ryzen-$p.sh"; chmod +x "$ry/ryzen-$p.sh"; done
-apply() { ADP_ONLINE=$ry/online RYZEN_BIN=$ry files/usr/local/bin/ryzen-apply 2>&1; echo "rc=$?"; }
-echo 1 > "$ry/online"; check "ryzen-apply: charger in runs ryzen-ac.sh" $'ac\nrc=0' "$(apply)"
-echo 0 > "$ry/online"; check "ryzen-apply: on battery runs ryzen-bat.sh" $'bat\nrc=0' "$(apply)"
-rm "$ry/online";       check "ryzen-apply: no ADP0 (desktop) does nothing" 'rc=0' "$(apply)"
-rm -rf "$ry"
-unit=$(cat files/etc/systemd/system/ryzen-apply.service 2>/dev/null)
-check_grep "ryzen-apply.service runs ryzen-apply" '^ExecStart=/usr/local/bin/ryzen-apply$' "$unit"
-check_grep "ryzen-apply.service runs at boot" '^WantedBy=.*multi-user\.target' "$unit"
-check_grep "ryzen-apply.service runs again after suspend" '^WantedBy=.*suspend\.target' "$unit"
-check_grep "ryzen-apply.service starts after resume, not before sleep" '^After=.*suspend\.target' "$unit"
-check_grep "ryzen-apply.service is enabled" '^ryzen-apply\.service$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
-# put_file stays quiet when the host already has the file; replace it so the result does not depend on the host.
+# ryzen-klock (ryzen-77735hs-klock repo) owns the ryzenadj limits: boot, resume, plug/unplug, game mode.
+# The old udev-only setup kept the firmware's 23 W after boot until the charger moved.
+for f in files/etc/udev/rules.d/99-ryzenadj.rules files/usr/local/bin/ryzen-ac.sh files/usr/local/bin/ryzen-bat.sh \
+         files/usr/local/bin/ryzen-apply files/etc/systemd/system/ryzen-apply.service; do
+    check "ryzen-klock: legacy $(basename "$f") is no longer shipped" 1 "$([[ -e $f ]]; echo $?)"
+done
+check_grep "ryzen-klock: no legacy unit is enabled" '^ryzen-apply' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")" absent
 ig=$(DRY_RUN=1 bash -c 'source ./post-install.sh; put_file() { echo "put $2"; }; install_user_files() { :; }; install_glue' 2>&1)
-check_grep "install_glue: installs ryzen-apply" '/usr/local/bin/ryzen-apply' "$ig"
-check_grep "install_glue: installs the unit" 'ryzen-apply\.service' "$ig"
-check_grep "install_glue: reloads systemd after adding the unit" 'systemctl daemon-reload' "$ig"
+check_grep "install_glue: no longer installs ryzenadj files" 'ryzen' "$ig" absent
+rk_home=$(mktemp -d)
+mkdir -p "$rk_home/cache/ryzen-77735hs-klock/.git" "$rk_home/cache/ryzen-77735hs-klock/scripts"
+printf '#!/bin/sh\necho "fake ryzen-klock install DRY_RUN=$DRY_RUN"\n' > "$rk_home/cache/ryzen-77735hs-klock/scripts/install"
+chmod +x "$rk_home/cache/ryzen-77735hs-klock/scripts/install"
+rk=$(DRY_RUN=1 XDG_CACHE_HOME=$rk_home/cache bash -c 'source ./post-install.sh; setup_ryzen_klock' 2>&1)
+rm -rf "$rk_home"
+if grep -q AuthenticAMD /proc/cpuinfo; then
+    check_grep "ryzen-klock: updates the existing clone" 'git -C .*/ryzen-77735hs-klock pull --ff-only' "$rk"
+    check_grep "ryzen-klock: runs the repo installer in dry-run mode" '^fake ryzen-klock install DRY_RUN=1$' "$rk"
+    check_grep "ryzen-klock: disables the legacy unit" 'systemctl disable ryzen-apply\.service' "$(declare -f remove_legacy_ryzenadj)"
+    for f in /etc/udev/rules.d/99-ryzenadj.rules /usr/local/bin/ryzen-ac.sh /usr/local/bin/ryzen-bat.sh /usr/local/bin/ryzen-apply /etc/systemd/system/ryzen-apply.service; do
+        check_grep "ryzen-klock: removes legacy $f" "$f" "$(declare -f remove_legacy_ryzenadj)"
+    done
+fi
+check_grep "ryzen-klock: clones the public repo" 'github\.com/klockmt/ryzen-77735hs-klock' "$(cat post-install.sh)"
+check_grep "ryzen-klock: only on AMD CPUs" 'AuthenticAMD' "$(declare -f setup_ryzen_klock)"
+check_grep "ryzen-klock: main runs it" '^    setup_ryzen_klock$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
+check_grep "ryzen-klock: rustup (cargo builds it) is installed on AMD" 'pacman -S --needed rustup' "$(declare -f install_packages)"
 
 if command -v shellcheck >/dev/null; then
     if shellcheck -x post-install.sh tests/test-post-install.sh; then echo "ok    shellcheck"
