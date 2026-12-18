@@ -66,8 +66,10 @@ All notable changes to this repo are listed here. The format follows
   yellow from 75%, red from 90%) and in a `/claude-usage` dialog with reset
   times and extra usage. OpenCode's own `/usage` is unchanged. The plugin
   reads the usage Claude Code reports with each reply, so it needs no token
-  or network and updates only when a Claude Agent reply arrives.
-  `harness/install.sh` registers it in `~/.config/opencode/cli.json`.
+  or network and updates only when a Claude Agent reply arrives. It is
+  published as the npm package `opencode-cc-usage`
+  (github.com/klockmt/opencode-cc-usage), and `harness/install.sh` pins
+  its version in `~/.config/opencode/cli.json`.
 
 ### Changed
 
