@@ -69,7 +69,8 @@ All notable changes to this repo are listed here. The format follows
   or network and updates only when a Claude Agent reply arrives. It is
   published as the npm package `opencode-cc-usage`
   (github.com/klockmt/opencode-cc-usage), and `harness/install.sh` pins
-  its version in `~/.config/opencode/cli.json`.
+  its version in `~/.config/opencode/cli.json`. Since 0.2.0,
+  `/claude-usage-footer` hides the footer or brings it back.
 
 ### Changed
 
