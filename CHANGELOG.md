@@ -8,6 +8,9 @@ All notable changes to this repo are listed here. The format follows
 
 ### Added
 
+- OpenCode gets the `opencode-session-comms` plugin (`0.2.1`, pinned in
+  `opencode.json` by `harness/install.sh`), so sessions can message each other
+  while their TUI tabs are open.
 - `harness/install.sh` links the global agent rules, the commit-style skill
   and the commit hook into `~/.claude`, with `DRY_RUN=1` and backups of
   anything it replaces.
