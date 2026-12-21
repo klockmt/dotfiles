@@ -45,7 +45,7 @@ What it sets up:
 | Commit rules | `harness/opencode/plugins/commit-rules`, which runs `harness/hooks/commit-rules.sh` | the same script as a `PreToolUse` hook in `~/.claude/settings.json` |
 | Claude plan usage | npm package [`opencode-cc-usage`](https://github.com/klockmt/opencode-cc-usage), pinned in `cli.json`: footer and `/claude-usage` | its own `/usage` |
 | Session messaging | npm package `opencode-session-comms`, pinned in `opencode.json` (server and TUI): `session_comms` tool, `Alt+M` picker | none |
-| Tool pruning and loop notes | `harness/opencode/plugins/token-eco`, which runs the Rust program in [`tools/token-eco`](tools/token-eco/PLAN.md) | none, by choice |
+| Tool pruning and loop notes | npm package `token-eco`, pinned in `harness/install.sh` and installed by OpenCode on its next start; its plugin builds the Rust program with cargo on first load ([repo](https://github.com/klockmt/token-eco)) | none, by choice |
 | Command rewrite (rtk) | rtk's own plugin, from `rtk init --opencode` (run by post-install) | `rtk hook claude` in `settings.json`, only when rtk is installed |
 | Memory (ai-memory) | plugin, MCP bridge and skills from `ai-memory setup` (post-install) | Claude Code plugin |
 | context-mode | OpenCode build of the plugin (post-install) | Claude Code plugin |
