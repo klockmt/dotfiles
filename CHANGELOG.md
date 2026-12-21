@@ -8,6 +8,11 @@ All notable changes to this repo are listed here. The format follows
 
 ### Added
 
+- `post-install.sh` installs the anydoc CLI, and `harness/AGENTS.md` makes it
+  the first choice to read documents: it is faster than markitdown and keeps
+  the headings of PDFs. markitdown stays for the PDFs anydoc refuses, Outlook
+  msg and hidden spreadsheet sheets. Uploading a scan for OCR
+  (`--ocr hosted`) needs the user's approval.
 - OpenCode gets the `opencode-session-comms` plugin (`0.2.1`, pinned in
   `opencode.json` by `harness/install.sh`), so sessions can message each other
   while their TUI tabs are open.

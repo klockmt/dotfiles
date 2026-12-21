@@ -419,11 +419,12 @@ setup_theme() {
 
 # setup_ai_tools: user-level AI tools and Claude Code plugins. Every command is safe to run again.
 setup_ai_tools() {
-    say "AI tools: graphify, markitdown, playwright-cli, ai-memory and context-mode plugins (Claude Code and OpenCode), rtk"
+    say "AI tools: graphify, anydoc, markitdown, playwright-cli, ai-memory and context-mode plugins (Claude Code and OpenCode), rtk"
     case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
     run uv tool install graphifyy || warn "graphify install failed"
     run graphify install || warn "graphify skill install failed"
-    # Document extras only: [all] adds audio transcription, which uploads audio to Google.
+    run npm install -g --prefix "$HOME/.local" @firecrawl/anydoc@latest || warn "anydoc install failed"
+    # Fallback for what anydoc refuses. Document extras only: [all] adds audio transcription, which uploads audio to Google.
     run uv tool install 'markitdown[pdf,docx,pptx,xlsx,xls,outlook]' || warn "markitdown install failed"
     run npm install -g --prefix "$HOME/.local" @playwright/cli@latest || warn "playwright-cli install failed"
     run playwright-cli install --skills claude --global || warn "playwright-cli skill not installed"

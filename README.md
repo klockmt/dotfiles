@@ -51,7 +51,7 @@ What it sets up:
 | Simplicity rules (from ponytail's ultra level) | `harness/AGENTS.md`, no plugin | same file |
 | MCP servers | context7 and Parallel Search from `harness/opencode/opencode.json`; ai-memory's bridge | context7 from Claude's plugins, claude.ai connectors |
 | Browser (playwright-cli and its skill, no browser MCP) | system Chromium, headless, from the fish shell variables (`post-install`) | the same, from `harness/claude/settings.json` (`env`) |
-| Documents | `markitdown <file>` on demand (`harness/AGENTS.md`) | same |
+| Documents | `anydoc <file>` on demand, `markitdown <file>` when it fails (`harness/AGENTS.md`) | same |
 
 Phone access (OpenCode only): with Tailscale logged in, the script moves
 OpenCode's background server to the Tailscale address. On the phone, turn
@@ -65,7 +65,7 @@ The rules and skills are links, so an edit in the repo takes effect at once.
 A hand-written `opencode.jsonc` stops the install; move it to
 `opencode.json` first.
 
-The tools themselves (ai-memory, rtk, graphify, markitdown, gitleaks,
+The tools themselves (ai-memory, rtk, graphify, anydoc, markitdown, gitleaks,
 playwright-cli, the context-mode plugins) are installed by `post-install.sh`
 (`PACKAGES`, `setup_ai_tools`); [setup/README.md](setup/README.md) lists them.
 
