@@ -6,5 +6,5 @@
 # Build and test leftovers
 __pycache__/
 *.pyc
-harness/token-eco/bench/results/
-harness/token-eco/target/
+tools/token-eco/bench/results/
+tools/token-eco/target/

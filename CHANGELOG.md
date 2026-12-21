@@ -17,7 +17,7 @@ All notable changes to this repo are listed here. The format follows
   comes back three times in one turn. `token-eco status` shows what it did,
   `token-eco restore` gives tools back. `harness/install.sh` builds it (skipped
   without cargo). The expected gain here is small, 1-2%, so it is on trial.
-- `harness/token-eco/bench/replay.mjs` runs recorded sessions through it to see
+- `tools/token-eco/bench/replay.mjs` runs recorded sessions through it to see
   what it would have done, without spending quota.
 - `harness/install.sh` links the global agent rules, the commit-style skill
   and the commit hook into `~/.claude`, with `DRY_RUN=1` and backups of

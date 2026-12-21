@@ -17,7 +17,7 @@ suite "harness: commit hook" bash harness/hooks/test-commit-rules.sh
 suite "harness: install"    bash harness/tests/test-install.sh
 suite "harness: opencode plugin" node harness/tests/test-opencode-plugin.mjs
 suite "harness: token-eco plugin" node harness/tests/test-opencode-token-eco.mjs
-suite "harness: token-eco program" bash -c 'cd harness/token-eco && cargo fmt --check && cargo clippy --quiet --locked --all-targets -- -D warnings && cargo test --quiet --locked'
+suite "harness: token-eco program" bash -c 'cd tools/token-eco && cargo fmt --check && cargo clippy --quiet --locked --all-targets -- -D warnings && cargo test --quiet --locked'
 suite "harness: token-eco bench" node harness/tests/test-token-eco-bench.mjs
 
 echo
