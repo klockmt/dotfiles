@@ -7,4 +7,3 @@
 __pycache__/
 *.pyc
 tools/token-eco/bench/results/
-tools/token-eco/target/
