@@ -44,6 +44,8 @@ PACKAGES=(
     claude-code claude-desktop opencode nodejs npm chromium
     # containers (docker.socket; the user stays out of the docker group, so docker needs sudo) and Python tools (uv)
     docker docker-compose uv
+    # cargo builds token-eco (harness) and ryzen-klock; their rust-toolchain.toml makes rustup fetch stable
+    rustup
     # secret scan of git history before a push
     gitleaks
     # the rest
@@ -260,8 +262,6 @@ install_packages() {
     if pacman -Q dolphin &>/dev/null; then sudo_run pacman -Rns --noconfirm dolphin; fi
     if grep -q AuthenticAMD /proc/cpuinfo; then
         run paru -S --needed ryzenadj-git ryzen_smu-dkms-git
-        # cargo builds ryzen-klock; its rust-toolchain.toml makes rustup fetch stable.
-        sudo_run pacman -S --needed rustup
     fi
     # AI tools that only the AUR packages: rtk (command rewrite hook), ai-memory (memory between sessions)
     run paru -S --needed rtk-bin ai-memory-bin
