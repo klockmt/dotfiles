@@ -16,6 +16,7 @@ suite "post-install"        bash post-install/tests/test-post-install.sh
 suite "harness: commit hook" bash harness/hooks/test-commit-rules.sh
 suite "harness: install"    bash harness/tests/test-install.sh
 suite "harness: opencode plugin" node harness/tests/test-opencode-plugin.mjs
+suite "harness: compact cap plugin" node harness/tests/test-opencode-compact-cap.mjs
 suite "harness: token-eco bench" node harness/tests/test-token-eco-bench.mjs
 
 echo

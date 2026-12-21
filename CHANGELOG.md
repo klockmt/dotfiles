@@ -16,6 +16,10 @@ All notable changes to this repo are listed here. The format follows
   failures that repeat in one turn. Its plugin builds the Rust program with cargo
   on first load; without Rust it stays idle. Source: github.com/klockmt/token-eco.
   The expected gain here is small, 1-2%, so it is on trial.
+- OpenCode compacts at 600k tokens on every model with a window above about 700k
+  (`harness/opencode/plugins/compact-cap`); smaller models keep their own limit.
+  OpenCode's built-in 432k cap on Claude models is turned off for this, so long
+  Claude sessions send more tokens per step than before.
 - `harness/install.sh` links the global agent rules, the commit-style skill
   and the commit hook into `~/.claude`, with `DRY_RUN=1` and backups of
   anything it replaces.
