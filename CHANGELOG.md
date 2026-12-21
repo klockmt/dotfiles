@@ -11,6 +11,14 @@ All notable changes to this repo are listed here. The format follows
 - OpenCode gets the `opencode-session-comms` plugin (`0.2.1`, pinned in
   `opencode.json` by `harness/install.sh`), so sessions can message each other
   while their TUI tabs are open.
+- OpenCode gets the `token-eco` plugin, a small Rust program of this repo after
+  two ideas of Microsoft's TokenEconomizer. It leaves out of new sessions the
+  tools a repository never uses, and tells the model when the same failure
+  comes back three times in one turn. `token-eco status` shows what it did,
+  `token-eco restore` gives tools back. `harness/install.sh` builds it (skipped
+  without cargo). The expected gain here is small, 1-2%, so it is on trial.
+- `harness/token-eco/bench/replay.mjs` runs recorded sessions through it to see
+  what it would have done, without spending quota.
 - `harness/install.sh` links the global agent rules, the commit-style skill
   and the commit hook into `~/.claude`, with `DRY_RUN=1` and backups of
   anything it replaces.
