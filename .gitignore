@@ -7,3 +7,4 @@
 __pycache__/
 *.pyc
 harness/token-eco/bench/results/
+harness/token-eco/target/
