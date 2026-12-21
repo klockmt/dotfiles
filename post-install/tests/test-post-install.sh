@@ -437,7 +437,7 @@ fi
 check_grep "ryzen-klock: clones the public repo" 'github\.com/klockmt/ryzen-77735hs-klock' "$(cat post-install.sh)"
 check_grep "ryzen-klock: only on AMD CPUs" 'AuthenticAMD' "$(declare -f setup_ryzen_klock)"
 check_grep "ryzen-klock: main runs it" '^    setup_ryzen_klock$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
-check_grep "ryzen-klock: rustup (cargo builds it) is installed on AMD" 'pacman -S --needed rustup' "$(declare -f install_packages)"
+check_grep "rustup is installed on every machine (cargo builds token-eco and ryzen-klock)" '^rustup$' "$(printf '%s\n' "${PACKAGES[@]}")"
 
 if command -v shellcheck >/dev/null; then
     if shellcheck -x post-install.sh tests/test-post-install.sh; then echo "ok    shellcheck"

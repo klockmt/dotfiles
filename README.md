@@ -45,6 +45,7 @@ What it sets up:
 | Commit rules | `harness/opencode/plugins/commit-rules`, which runs `harness/hooks/commit-rules.sh` | the same script as a `PreToolUse` hook in `~/.claude/settings.json` |
 | Claude plan usage | npm package [`opencode-cc-usage`](https://github.com/klockmt/opencode-cc-usage), pinned in `cli.json`: footer and `/claude-usage` | its own `/usage` |
 | Session messaging | npm package `opencode-session-comms`, pinned in `opencode.json` (server and TUI): `session_comms` tool, `Alt+M` picker | none |
+| Tool pruning and loop notes | `harness/opencode/plugins/token-eco`, which runs the Rust program in [`tools/token-eco`](tools/token-eco/PLAN.md) | none, by choice |
 | Command rewrite (rtk) | rtk's own plugin, from `rtk init --opencode` (run by post-install) | `rtk hook claude` in `settings.json`, only when rtk is installed |
 | Memory (ai-memory) | plugin, MCP bridge and skills from `ai-memory setup` (post-install) | Claude Code plugin |
 | context-mode | OpenCode build of the plugin (post-install) | Claude Code plugin |
@@ -71,7 +72,8 @@ playwright-cli, the context-mode plugins) are installed by `post-install.sh`
 
 A new tool or plugin goes in only if it works in OpenCode; Claude Code gets it
 too when it can. Claude Code only, by choice: claude.ai connectors (Google
-Drive, Canva, Chrome and so on) and the security-guidance plugin.
+Drive, Canva, Chrome and so on) and the security-guidance plugin. OpenCode
+only, by choice: token-eco.
 
 ## Checks
 
@@ -79,8 +81,9 @@ Drive, Canva, Chrome and so on) and the security-guidance plugin.
 ./check.sh
 ```
 
-Runs every test suite: post-install, the commit hook, the harness installer
-and the OpenCode plugin (needs `node`). No root and no network needed. Run it
+Runs every test suite: post-install, the commit hook, the harness installer,
+the OpenCode plugins (needs `node`) and token-eco (needs `cargo`). No root
+needed, and no network after cargo fetched its two dependencies. Run it
 before every commit.
 
 ## Personal data
