@@ -117,6 +117,9 @@ All notable changes to this repo are listed here. The format follows
 
 ### Fixed
 
+- X11 apps (GParted) are sharp on the 1.25 monitor scale: Hyprland no longer
+  stretches them, and `xorg-xrdb` sets `Xft.dpi` at session start so their
+  text keeps its size. Icons and other pixel-sized parts are drawn smaller.
 - The commit-style skill and the commit hook are installed and registered;
   before, the rules in `AGENTS.md` never reached Claude Code.
 - The playwright MCP server starts and opens pages, in both agents: `npx`
