@@ -222,6 +222,14 @@ sc=$(hypr_scale <<<'    scale    = "auto",')
 check "scale: monitor scale is 1.25" '    scale    = 1.25,' "$sc"
 check "scale: an already-applied value is updated" '    scale    = 1.25,' "$(hypr_scale <<<'    scale    = 1,')"
 check "scale: applying twice changes nothing" "$sc" "$(hypr_scale <<<"$sc")"
+xw=$(hypr_xwayland <<<$'hl.on("hyprland.start", function ()\n  hl.exec_cmd("mako")\nend)')
+check_grep "xwayland: X11 apps are not stretched by the compositor" '^    xwayland = \{ force_zero_scaling = true \},$' "$xw"
+check_grep "xwayland: the session start sets the X11 text size" '^  hl\.exec_cmd\("echo Xft\.dpi: 120 \| xrdb -nocpp -merge"\)$' "$xw"
+check "xwayland: the X11 text size is 96 dpi times the monitor scale" \
+    "$(hypr_scale <<<'    scale    = "auto",' | awk '{ printf "%d", 96 * $3 }')" "$(sed -n 's/.*Xft\.dpi: \([0-9]*\).*/\1/p' <<<"$xw")"
+check "xwayland: applying twice changes nothing" "$xw" "$(hypr_xwayland <<<"$xw")"
+check_grep "xwayland: hypr_xwayland is part of setup_hypr" '\| hypr_xwayland ' "$(sed -n '/^setup_hypr()/,/^}/p' post-install.sh)"
+check_grep "xwayland: xrdb is installed" ' xorg-xrdb ' " ${PACKAGES[*]} "
 check "cursor: applying twice adds the block once" "$cur" "$(printf '%s\n' "$cur" | hypr_cursor)"
 check "spacing: gap edit is idempotent" "$gp" "$(hypr_gaps <<<"$gp")"
 check_grep "radius: wofi window uses 12px" 'border-radius: 12px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"

@@ -54,6 +54,8 @@ PACKAGES=(
     nautilus
     # Super+B opens the default browser: xdg-settings finds it, gtk-launch starts it
     xdg-utils gtk3
+    # sets the text size of X11 apps (see hypr_xwayland)
+    xorg-xrdb
     # keyring for saved passwords (Chromium browsers, Electron apps, Nautilus); ly's PAM unlocks it at login
     gnome-keyring seahorse
     # GTK3 theme that reads the same colours as GTK4 (gtk.css); Qt follows it through QT_QPA_PLATFORMTHEME=gtk3
@@ -517,6 +519,17 @@ hypr_scale() {
     sed 's/^\(\s*\)scale    = .*,$/\1scale    = 1.25,/'
 }
 
+# hypr_xwayland < hyprland.lua: X11 apps (GParted) draw at the panel's real resolution instead of being stretched
+# to the monitor scale, which blurs them. Xft.dpi gives their text its size back: 96 x the scale in hypr_scale.
+# Adds both once.
+hypr_xwayland() {
+    local src
+    src=$(cat)
+    if grep -q 'force_zero_scaling' <<<"$src"; then printf '%s\n' "$src"; return 0; fi
+    sed 's/^\(\s*\)hl\.exec_cmd("mako")$/&\n\1hl.exec_cmd("echo Xft.dpi: 120 | xrdb -nocpp -merge")/' <<<"$src"
+    printf '%s\n' '' 'hl.config({' '    xwayland = { force_zero_scaling = true },' '})'
+}
+
 # hypr_qt_theme < hyprland.lua: Qt apps take colours and the file dialog from the GTK3 theme
 # (adw-gtk3-dark), so the gtk.css palette covers GTK4, GTK3 and Qt. Adds the line once, after the cursor size.
 hypr_qt_theme() {
@@ -597,7 +610,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_qt_theme | hypr_touchpad_scroll | hypr_scale > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_qt_theme | hypr_touchpad_scroll | hypr_scale | hypr_xwayland > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {
