@@ -8,6 +8,9 @@ All notable changes to this repo are listed here. The format follows
 
 ### Added
 
+- `post-install.sh` installs GParted with what it needs to open on Wayland
+  (`xorg-xhost`) and to edit NTFS and FAT partitions (`ntfsprogs`,
+  `dosfstools`, `mtools`).
 - OpenCode gets the `opencode-session-comms` plugin (`0.2.1`, pinned in
   `opencode.json` by `harness/install.sh`), so sessions can message each other
   while their TUI tabs are open.

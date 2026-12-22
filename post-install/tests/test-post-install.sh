@@ -230,6 +230,9 @@ check "xwayland: the X11 text size is 96 dpi times the monitor scale" \
 check "xwayland: applying twice changes nothing" "$xw" "$(hypr_xwayland <<<"$xw")"
 check_grep "xwayland: hypr_xwayland is part of setup_hypr" '\| hypr_xwayland ' "$(sed -n '/^setup_hypr()/,/^}/p' post-install.sh)"
 check_grep "xwayland: xrdb is installed" ' xorg-xrdb ' " ${PACKAGES[*]} "
+for p in gparted xorg-xhost ntfsprogs dosfstools mtools; do
+    check_grep "gparted: $p is installed" " $p " " ${PACKAGES[*]} "
+done
 check "cursor: applying twice adds the block once" "$cur" "$(printf '%s\n' "$cur" | hypr_cursor)"
 check "spacing: gap edit is idempotent" "$gp" "$(hypr_gaps <<<"$gp")"
 check_grep "radius: wofi window uses 12px" 'border-radius: 12px;' "$(tr '\n' ' ' < files/home/.config/wofi/style.css)"
