@@ -6,12 +6,16 @@
 #   DRY_RUN=1   print what would change and touch nothing (sudo is never called)
 #   PORTABLE=1  the system lives on a USB disk that boots other machines
 #               (default: detected from the root disk's transport)
+#   POWER_TOOLS=both|tuned-next|ryzen-klock   what sets the power mode (default: asks)
 # Safe to run again: every step checks what is already in place.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 DRY_RUN=${DRY_RUN:-0}
 PORTABLE=${PORTABLE:-auto}
+
+# shellcheck source=own-projects.sh
+source "$HERE/own-projects.sh"
 
 CACHYOS_KEY=F3B607488DB35A47
 CACHYOS_MIRROR=https://mirror.cachyos.org/repo/x86_64/cachyos
@@ -74,7 +78,6 @@ SYSTEM_UNITS=(
     lactd.service cachyos-rate-mirrors.timer systemd-oomd.service dmemcg-booster-system.service
     docker.socket
 )
-RYZEN_KLOCK_REPO=https://github.com/klockmt/ryzen-77735hs-klock.git
 USER_UNITS=(psd.service arch-update.timer dmemcg-booster-user.service gnome-keyring-daemon.socket)
 SNAPPER_SETTINGS=(
     NUMBER_CLEANUP=yes NUMBER_MIN_AGE=1800 NUMBER_LIMIT=50 NUMBER_LIMIT_IMPORTANT=15
@@ -267,9 +270,6 @@ install_packages() {
     if pacman -Q hyprpaper &>/dev/null; then sudo_run pacman -Rns --noconfirm hyprpaper; fi
     # -s also drops the KDE libraries Dolphin pulled in, which is wanted: no KDE apps here.
     if pacman -Q dolphin &>/dev/null; then sudo_run pacman -Rns --noconfirm dolphin; fi
-    if grep -q AuthenticAMD /proc/cpuinfo; then
-        run paru -S --needed ryzenadj-git ryzen_smu-dkms-git
-    fi
     # AI tools that only the AUR packages: rtk (command rewrite hook), ai-memory (memory between sessions)
     run paru -S --needed rtk-bin ai-memory-bin
 }
@@ -367,33 +367,6 @@ install_glue() {
     put_file "$HERE/files/etc/acpi/events/lid" /etc/acpi/events/lid 644
     put_file "$HERE/files/usr/local/bin/lid-powersave" /usr/local/bin/lid-powersave 755
     install_user_files
-}
-
-# setup_ryzen_klock: ryzenadj power limits (boot, resume, plug/unplug), game mode and the adaptive
-# iGPU clock come from the ryzen-77735hs-klock repo, built and installed by its own installer.
-setup_ryzen_klock() {
-    grep -q AuthenticAMD /proc/cpuinfo || return 0
-    say "ryzen-klock: power limits, game mode, adaptive iGPU clock"
-    local src=${XDG_CACHE_HOME:-$HOME/.cache}/ryzen-77735hs-klock
-    if [[ -d $src/.git ]]; then
-        run git -C "$src" pull --ff-only || warn "ryzen-klock: pull failed; installing the copy already there"
-    else
-        run git clone "$RYZEN_KLOCK_REPO" "$src" || { warn "ryzen-klock: clone failed; not installed"; return 0; }
-    fi
-    remove_legacy_ryzenadj
-    if [[ ! -x $src/scripts/install ]]; then warn "ryzen-klock: $src/scripts/install missing; not installed"; return 0; fi
-    DRY_RUN=$DRY_RUN "$src/scripts/install" || warn "ryzen-klock install failed: see the output above"
-}
-
-# remove_legacy_ryzenadj: the udev rule, scripts and unit this repo used to ship; left in place they
-# would apply a second set of limits next to ryzen-klock.
-remove_legacy_ryzenadj() {
-    local f
-    if [[ -e /etc/systemd/system/ryzen-apply.service ]]; then sudo_run systemctl disable ryzen-apply.service; fi
-    for f in /etc/udev/rules.d/99-ryzenadj.rules /usr/local/bin/ryzen-ac.sh /usr/local/bin/ryzen-bat.sh \
-             /usr/local/bin/ryzen-apply /etc/systemd/system/ryzen-apply.service; do
-        if [[ -e $f ]]; then sudo_run rm -f "$f"; fi
-    done
 }
 
 # install_user_files: copy every file under files/home into $HOME (no root needed).
@@ -690,13 +663,14 @@ EOF
 
 main() {
     preflight
+    choose_power_tools
     setup_repos
     install_packages
     setup_limine
     setup_snapper
     setup_btrfs
     install_glue
-    setup_ryzen_klock
+    setup_power_tools
     setup_shell
     setup_ai_tools
     setup_harness

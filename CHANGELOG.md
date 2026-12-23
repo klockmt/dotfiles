@@ -102,6 +102,10 @@ All notable changes to this repo are listed here. The format follows
 
 ### Changed
 
+- `post-install.sh` installs [tuned-next](https://github.com/klockmt/tuned-next)
+  too, and asks whether tuned-next, ryzen-klock or both set the power mode (both
+  by default; `POWER_TOOLS` answers ahead). ryzen-klock and ryzenadj go only to
+  machines with a Ryzen 7 7735HS.
 - The normal border of the focused window is white with only the last fifth
   blue, instead of fading to blue all along. `post-install.sh` replaces
   Hyprland's default border and its own old one; a customised border is left

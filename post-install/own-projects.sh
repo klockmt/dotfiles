@@ -1,0 +1,74 @@
+# shellcheck shell=bash
+# The projects that live in their own repos: tuned-next and ryzen-klock.
+# post-install.sh sources this file; run, sudo_run, say, warn and die come from there.
+
+OWN_PROJECTS=https://github.com/klockmt
+
+# choose_power_tools: sets POWER_TOOLS to both, tuned-next or ryzen-klock. Asks, unless the variable is already
+# set or nobody can answer. ryzen-klock only knows the Ryzen 7 7735HS, so other machines get tuned-next.
+choose_power_tools() {
+    case ${POWER_TOOLS:-} in
+        ''|both|tuned-next|ryzen-klock) ;;
+        *) die "POWER_TOOLS is '$POWER_TOOLS', expected both, tuned-next or ryzen-klock" ;;
+    esac
+    if ! grep -q 'Ryzen 7 7735HS' "${CPUINFO:-/proc/cpuinfo}"; then
+        if [[ ${POWER_TOOLS:-} == ryzen-klock ]]; then die "ryzen-klock only runs on a Ryzen 7 7735HS"; fi
+        POWER_TOOLS=tuned-next
+        return 0
+    fi
+    if [[ -n ${POWER_TOOLS:-} ]]; then return 0; fi
+    POWER_TOOLS=both
+    if [[ $DRY_RUN == 1 || ! -t 0 ]]; then return 0; fi
+    local answer
+    printf '\nPower mode tools:\n  1) both (default)\n  2) tuned-next: the four power profiles\n  3) ryzen-klock: the watt limits of this CPU\n'
+    read -rp 'Which ones? [1] ' answer
+    case $answer in 2) POWER_TOOLS=tuned-next ;; 3) POWER_TOOLS=ryzen-klock ;; esac
+}
+
+# setup_power_tools: tuned-next first, because ryzen-klock follows the profile that tuned has active.
+setup_power_tools() {
+    remove_legacy_ryzenadj
+    if [[ $POWER_TOOLS != ryzen-klock ]]; then setup_tuned_next; fi
+    if [[ $POWER_TOOLS != tuned-next ]]; then setup_ryzen_klock; fi
+}
+
+# fetch_project NAME: clone it, or update the clone, in the cache. The projects are released from beta.
+fetch_project() {
+    local dir=${XDG_CACHE_HOME:-$HOME/.cache}/$1
+    if [[ -d $dir/.git ]]; then
+        run git -C "$dir" pull --ff-only || warn "$1: pull failed; installing the copy already there"
+    else
+        run git clone --branch beta "$OWN_PROJECTS/$1.git" "$dir" || { warn "$1: clone failed; not installed"; return 1; }
+    fi
+}
+
+setup_tuned_next() {
+    say "tuned-next: power profiles Ultra-Saver, Balanced, Gaming-mode and Kernel-comp"
+    fetch_project tuned-next || return 0
+    # -f: the package of an earlier run may still be in the clone.
+    if ! run env -C "${XDG_CACHE_HOME:-$HOME/.cache}/tuned-next" makepkg -sif --noconfirm; then
+        warn "tuned-next: the package did not install; see the output above"
+        return 0
+    fi
+    sudo_run tuned-next-setup || warn "tuned-next-setup failed: see the output above"
+}
+
+setup_ryzen_klock() {
+    say "ryzen-klock: watt limits for each power profile"
+    local dir=${XDG_CACHE_HOME:-$HOME/.cache}/ryzen-77735hs-klock
+    run paru -S --needed ryzenadj-git ryzen_smu-dkms-git || { warn "ryzen-klock needs ryzenadj; not installed"; return 0; }
+    fetch_project ryzen-77735hs-klock || return 0
+    if [[ ! -x $dir/scripts/install ]]; then warn "ryzen-klock: $dir/scripts/install missing; not installed"; return 0; fi
+    DRY_RUN=$DRY_RUN "$dir/scripts/install" || warn "ryzen-klock install failed: see the output above"
+}
+
+# remove_legacy_ryzenadj: the udev rule, scripts and unit this repo used to ship; left in place they
+# would apply a second set of limits next to ryzen-klock.
+remove_legacy_ryzenadj() {
+    local f
+    if [[ -e /etc/systemd/system/ryzen-apply.service ]]; then sudo_run systemctl disable ryzen-apply.service; fi
+    for f in /etc/udev/rules.d/99-ryzenadj.rules /usr/local/bin/ryzen-ac.sh /usr/local/bin/ryzen-bat.sh \
+             /usr/local/bin/ryzen-apply /etc/systemd/system/ryzen-apply.service; do
+        if [[ -e $f ]]; then sudo_run rm -f "$f"; fi
+    done
+}
