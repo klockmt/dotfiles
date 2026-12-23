@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows the active tuned profile on the border of the focused window. Run it from the session (hl.exec_cmd);
+# Shows the active tuned profile on the border of the focused window, and each switch as a notification. Run it from the session (hl.exec_cmd);
 # it ends with Hyprland. Any profile without a colour in border_for keeps the border of hyprland.lua.
 set -u
 
@@ -30,6 +30,12 @@ apply_border() {
     if [[ $answer != ok ]]; then echo "hypr-power-border: hyprctl eval said '$answer', expected 'ok'" >&2; fi
 }
 
+# announce_profile: one notification for each switch; a new one takes the place of the last.
+announce_profile() {
+    notice_id=$(timeout 2 notify-send --print-id --replace-id="${notice_id:-0}" --expire-time=2500 \
+        --app-name=power-mode "Power mode" "$(active_profile)")
+}
+
 # session_events: tuned's signals and Hyprland's events in one stream, which ends when Hyprland closes its socket.
 session_events() {
     trap 'kill $(jobs -p) 2>/dev/null' EXIT
@@ -46,7 +52,8 @@ main() {
         case $line in
             # gdbus says whether tuned is running as soon as it listens, and again when that changes, so this
             # also covers the start of the session. The signal may report a failed switch: ask tuned each time.
-            *.profile_changed\ *|'The name com.redhat.tuned '*|configreloaded'>>'*) apply_border ;;
+            *.profile_changed\ *) apply_border; announce_profile ;;
+            'The name com.redhat.tuned '*|configreloaded'>>'*) apply_border ;;
         esac
     done < <(session_events "$instance" 9>&-)
 }
