@@ -537,6 +537,7 @@ for p in 1 0; do
     check "dry run PORTABLE=$p exits 0" 0 "$rc"
     check_grep "dry run PORTABLE=$p reaches the summary" '==> Done' "$res"
     check_grep "dry run PORTABLE=$p runs limine-update" '^\+ sudo limine-update$' "$res"
+    check_grep "dry run PORTABLE=$p leaves the enroll commands to the hooks of limine-mkinitcpio-hook" 'COMMANDS_(BEFORE|AFTER)_SAVE' "$res" absent
     check_grep "dry run PORTABLE=$p never installs cachyos-hooks" 'cachyos-hooks' "$res" absent
     if [[ $p == 1 ]]; then
         check_grep "portable keeps Limine res of the NVRAM" 'SKIP_UEFI=yes ENABLE_LIMINE_FALLBACK=yes' "$res"

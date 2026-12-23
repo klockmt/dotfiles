@@ -361,8 +361,7 @@ setup_snapper() {
     conf_set /etc/limine-snapper-sync.conf \
         "ROOT_SUBVOLUME_PATH=\"$ROOT_FSROOT\"" "ROOT_SNAPSHOTS_PATH=\"$snaps\"" \
         LIMIT_USAGE_PERCENT=85 MAX_SNAPSHOT_ENTRIES=8 RESTORE_METHOD=replace \
-        SET_SNAPSHOT_AS_DEFAULT=no SNAPSHOT_FORMAT_CHOICE=2 \
-        'COMMANDS_BEFORE_SAVE="limine-reset-enroll"' 'COMMANDS_AFTER_SAVE="limine-enroll-config"'
+        SET_SNAPSHOT_AS_DEFAULT=no SNAPSHOT_FORMAT_CHOICE=2
 }
 
 setup_btrfs() {

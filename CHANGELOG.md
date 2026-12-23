@@ -150,6 +150,9 @@ All notable changes to this repo are listed here. The format follows
 
 ### Fixed
 
+- limine-snapper-sync no longer warns about deprecated settings on a new
+  machine. One set up before keeps the two `COMMANDS_*_SAVE` lines in
+  `/etc/limine-snapper-sync.conf`; delete them by hand.
 - The Limine left by archinstall shows the new menu too. Its own `limine.conf`
   booted a kernel that upgrades no longer touch; it is kept as
   `limine.conf.pre-migration`.
