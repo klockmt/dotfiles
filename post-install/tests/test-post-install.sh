@@ -103,34 +103,6 @@ check_grep "remote access: only the tailnet interface is trusted" 'firewall-cmd 
 check_grep "remote access: nothing re-opens ssh to the LAN" '--add-service=ssh' "$ra" absent
 check_grep "remote access: firewalld is in PACKAGES" '^firewalld$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "remote access: main runs it" '^    setup_remote_access$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
-hn=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_harness' 2>&1)
-check_grep "harness: runs the harness installer" 'Linking the AI harness from .*/harness into ' "$hn"
-check_grep "harness: needs no root" 'sudo' "$hn" absent
-check_grep "harness: jq (used to edit settings.json) is in PACKAGES" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
-check_grep "harness: npm (npx starts the playwright MCP server) is in PACKAGES" '^npm$' "$(printf '%s\n' "${PACKAGES[@]}")"
-check_grep "harness: nodejs (runs the OpenCode plugin test) is in PACKAGES" '^nodejs$' "$(printf '%s\n' "${PACKAGES[@]}")"
-check_grep "harness: chromium (the playwright MCP browser) is in PACKAGES" '^chromium$' "$(printf '%s\n' "${PACKAGES[@]}")"
-check_grep "harness: main runs it" '^    setup_harness$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
-pk=$(printf '%s\n' "${PACKAGES[@]}")
-for k in docker docker-compose uv gitleaks; do check_grep "ai tools: $k is in PACKAGES" "^$k\$" "$pk"; done
-check_grep "ai tools: docker.socket is enabled" '^docker\.socket$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
-check_grep "ai tools: the user is never put in the docker group (root by another name)" 'usermod.*docker|gpasswd.*docker' "$(cat post-install.sh)" absent
-ip=$(DRY_RUN=1 bash -c 'source ./post-install.sh; install_packages' 2>&1)
-check_grep "ai tools: rtk and ai-memory come from the AUR" 'paru -S --needed rtk-bin ai-memory-bin' "$ip"
-ai=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_ai_tools' 2>&1)
-for c in 'uv tool install graphifyy' 'graphify install' 'uv tool install markitdown\[pdf,docx,pptx,xlsx,xls,outlook\]' 'npm install -g --prefix .*/\.local @firecrawl/anydoc@latest' 'npm install -g --prefix .*/\.local @playwright/cli@latest' 'playwright-cli install --skills claude --global' \
-         'claude plugin marketplace add akitaonrails/ai-memory' 'claude plugin install ai-memory@ai-memory' \
-         'claude plugin marketplace add mksglu/context-mode' 'claude plugin install context-mode@context-mode' \
-         'rtk init -g --hook-only --opencode --no-patch' 'ai-memory setup --agent open-code --yes' \
-         'opencode service set port 4096' \
-         'opencode plugin add context-mode'; do
-    check_grep "ai tools: runs $c" "^\+ $c" "$ai"
-done
-check_grep "ai tools: needs no root" 'sudo' "$ai" absent
-mainb=$(sed -n '/^main()/,/^}/p' post-install.sh)
-check "ai tools: main installs the tools before linking the harness" "setup_ai_tools setup_harness" "$(grep -oE 'setup_ai_tools|setup_harness' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
-check_grep "ponytail: no longer installed (its rules live in harness/AGENTS.md)" 'ponytail' "$ai" absent
-check "ponytail: no config file shipped" "absent" "$([[ -e files/home/.config/ponytail ]] && echo present || echo absent)"
 check_grep "playwright-cli: the shell drives the system Chromium" '^set -gx PLAYWRIGHT_MCP_EXECUTABLE_PATH /usr/bin/chromium$' "$(cat files/home/.config/fish/conf.d/playwright.fish 2>/dev/null)"
 check_grep "wofi is in PACKAGES" '^wofi$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "fuzzel is not in PACKAGES (wofi replaces it)" '^fuzzel$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
@@ -546,9 +518,16 @@ check_grep "keyring: seahorse is in PACKAGES (view and edit saved secrets)" '^se
 check_grep "keyring: the daemon socket is a user unit" '^gnome-keyring-daemon\.socket$' "$(printf '%s\n' "${USER_UNITS[@]}")"
 
 # Own projects (own-projects.sh): power tools and the AI setup come from their own repos.
+pk=$(printf '%s\n' "${PACKAGES[@]}")
 mainb=$(sed -n '/^main()/,/^}/p' post-install.sh)
-check "own projects: main asks first, then installs the power tools" "choose_power_tools setup_power_tools" \
-    "$(grep -oE 'choose_power_tools|setup_power_tools' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
+for k in claude-code opencode nodejs npm uv jq chromium rustup docker docker-compose gitleaks tuned tuned-ppd; do
+    check_grep "own projects: $k is in PACKAGES" "^$k\$" "$pk"
+done
+check_grep "docker.socket is enabled" '^docker\.socket$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
+check_grep "the user is never put in the docker group (root by another name)" 'usermod.*docker|gpasswd.*docker' "$(cat post-install.sh own-projects.sh)" absent
+check "own projects: main asks first, then installs power tools and harness" "choose_power_tools setup_power_tools setup_harness" \
+    "$(grep -oE 'choose_power_tools|setup_power_tools|setup_harness' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
+check "own projects: nothing AI is left in this repo" "" "$(cd ../ && ls -d harness setup tools 2>/dev/null)"
 
 op=$(mktemp -d)
 echo 'model name : AMD Ryzen 7 7735HS with Radeon Graphics' > "$op/7735hs"
@@ -583,6 +562,13 @@ if command -v script >/dev/null; then
     check_grep "power tools: the answer to the question counts" 'tools=tuned-next' "$asked"
 fi
 
+harness() { DRY_RUN=1 HOME=$op/home KLOCK_HARNESS_AGENTS=$1 bash -c 'source ./post-install.sh; setup_harness' 2>&1; }
+check_grep "harness: installs the npm package with its tools" '^\+ npx --yes klock-harness@latest --yes --tools --tailscale$' "$(harness '')"
+check_grep "harness: says how to use your own rules" 'set KLOCK_HARNESS_AGENTS and run again' "$(harness '')"
+touch "$op/rules.md"
+check_grep "harness: uses the rules file it is given" "^\+ npx .* --agents $op/rules\.md\$" "$(harness "$op/rules.md")"
+mkdir -p "$op/home/Projects/config/AGENTS.md"; touch "$op/home/Projects/config/AGENTS.md/AGENTS.md"
+check_grep "harness: finds the clone of the private rules" "^\+ npx .* --agents $op/home/Projects/config/AGENTS\.md/AGENTS\.md\$" "$(harness '')"
 rm -rf "$op"
 
 # The old udev-only ryzenadj setup kept the firmware's 23 W after boot until the charger moved.

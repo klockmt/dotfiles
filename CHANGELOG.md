@@ -102,6 +102,10 @@ All notable changes to this repo are listed here. The format follows
 
 ### Changed
 
+- The AI setup (rules, skills, hooks, plugins and tools) moved to its own project,
+  [klock-harness](https://github.com/klockmt/klock-harness); `post-install.sh`
+  installs it. Its global rules file is now private: point `KLOCK_HARNESS_AGENTS`
+  at yours, or the installer uses its example.
 - `post-install.sh` installs [tuned-next](https://github.com/klockmt/tuned-next)
   too, and asks whether tuned-next, ryzen-klock or both set the power mode (both
   by default; `POWER_TOOLS` answers ahead). ryzen-klock and ryzenadj go only to
@@ -130,6 +134,8 @@ All notable changes to this repo are listed here. The format follows
 
 ### Removed
 
+- `harness/`, `setup/` and `tools/token-eco`: the first and the last are part of
+  klock-harness, and the audit of the AI tools has a private repo of its own.
 - The ponytail plugin from both agents and from `post-install.sh`, with its
   `~/.config/ponytail/config.json`: its rules now live in `harness/AGENTS.md`.
 

@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# The projects that live in their own repos: tuned-next and ryzen-klock.
+# The projects that live in their own repos: tuned-next, ryzen-klock and klock-harness.
 # post-install.sh sources this file; run, sudo_run, say, warn and die come from there.
 
 OWN_PROJECTS=https://github.com/klockmt
@@ -71,4 +71,15 @@ remove_legacy_ryzenadj() {
              /usr/local/bin/ryzen-apply /etc/systemd/system/ryzen-apply.service; do
         if [[ -e $f ]]; then sudo_run rm -f "$f"; fi
     done
+}
+
+# setup_harness: the AI setup (rules, skills, hooks, plugins, tools) comes from the klock-harness npm package.
+# Your own rules file: KLOCK_HARNESS_AGENTS, or the usual clone of the private rules repo.
+setup_harness() {
+    say "AI setup: klock-harness"
+    local rules=${KLOCK_HARNESS_AGENTS:-$HOME/Projects/config/AGENTS.md/AGENTS.md}
+    local options=(--yes --tools --tailscale)
+    if [[ -f $rules ]]; then options+=(--agents "$rules")
+    else echo "no rules file at $rules: the installer uses its example; set KLOCK_HARNESS_AGENTS and run again"; fi
+    run npx --yes klock-harness@latest "${options[@]}" || warn "klock-harness failed: see the output above"
 }
