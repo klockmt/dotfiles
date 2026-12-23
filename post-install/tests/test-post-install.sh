@@ -95,7 +95,7 @@ check_grep "lid: on battery, closing it suspends" '^HandleLidSwitch=suspend$' "$
 for k in HandleLidSwitchExternalPower HandleLidSwitchDocked; do
     check_grep "lid: $k is ignored" "^$k=ignore\$" "$lid_conf"
 done
-# lid-unplugged: logind looks at the charger only when the lid closes, so unplugging later needs its own rule.
+# lid-unplugged: logind gets no event when the charger changes, so unplugging with the lid closed has its own rule.
 lu=$(mktemp -d)
 cat > "$lu/busctl" <<'EOF'
 #!/bin/sh
