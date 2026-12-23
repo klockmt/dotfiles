@@ -47,6 +47,29 @@ check_grep "efi entry kept" '^/Windows' "$res"
 check "boot_refs strips boot():/ and #hash" \
     $'EFI/Microsoft/Boot/bootmgfw.efi\nabc/linux/initramfs-linux\nabc/linux/vmlinuz-linux' "$(boot_refs <<<"$res")"
 
+# The ESP is mounted for root only (0700): files on it must be looked up with sudo, or the backup is skipped.
+esp=$(mktemp -d); mkdir "$esp/bin" "$esp/boot"
+cat > "$esp/bin/sudo" <<EOF
+#!/bin/sh
+chmod 700 "$esp/boot"; "\$@"; rc=\$?; chmod 000 "$esp/boot"; exit \$rc
+EOF
+chmod +x "$esp/bin/sudo"
+echo old > "$esp/boot/limine.conf"; echo new > "$esp/new"; chmod 000 "$esp/boot"
+PATH="$esp/bin:$PATH" DRY_RUN=0 put_file "$esp/new" "$esp/boot/limine.conf" 644
+PATH="$esp/bin:$PATH" DRY_RUN=0 put_file "$esp/new" "$esp/boot/limine.conf" 644
+chmod 700 "$esp/boot"
+check "limine: a root-only ESP still gets its backup, once" "new old" "$(cat "$esp/boot/limine.conf" "$esp/boot/limine.conf.pre-migration" 2>&1 | xargs)"
+check_grep "limine: no plain test of a file on the ESP" '\[\[ .*-e \$(conf|ESP)' "$(declare -f setup_limine)" absent
+# archinstall puts limine.conf next to its loader, where Limine reads it before the one at the top of the ESP.
+mkdir -p "$esp/boot/EFI/arch-limine" "$esp/boot/EFI/limine"
+printf '/Arch Linux (linux)\n    protocol: linux\n    path: boot():/vmlinuz-linux\n' > "$esp/boot/EFI/arch-limine/limine.conf"
+printf 'timeout: 3\n' > "$esp/boot/EFI/limine/limine.conf"
+PATH="$esp/bin:$PATH" DRY_RUN=0 ESP=$esp/boot retire_loader_confs >/dev/null 2>&1
+chmod 700 "$esp/boot"
+check "limine: the config next to the old loader steps aside, one without linux entries stays" \
+    "EFI/arch-limine/limine.conf.pre-migration EFI/limine/limine.conf" "$(cd "$esp/boot" && find EFI -type f | LC_ALL=C sort | xargs)"
+rm -rf "$esp"
+
 fstab=$'# comment btrfs\nUUID=a / btrfs rw,noatime,subvol=/@ 0 0\nUUID=a /home btrfs rw,compress=zstd:3,subvol=/@home 0 0\nUUID=b /boot vfat rw 0 2'
 res=$(add_compress <<<"$fstab")
 check_grep "compress added to btrfs root" '^UUID=a / btrfs rw,noatime,subvol=/@,compress=zstd:1 0 0$' "$res"
@@ -427,6 +450,9 @@ rm -rf "$pf"
 pb_hypr=$(hypr_compact <<<"$wb_hypr" | hypr_power_border)
 check_grep "hypr autostart runs the power border" '^  hl\.exec_cmd\("\$HOME/\.local/bin/hypr-power-border"\)$' "$pb_hypr"
 check "hypr autostart adds the power border once" "$pb_hypr" "$(hypr_power_border <<<"$pb_hypr")"
+# A comment in keybinds.lua names the script; on a fresh hyprland.lua that alone must not count as started.
+check_grep "hypr autostart runs the power border next to keybinds.lua" '^  hl\.exec_cmd\("\$HOME/\.local/bin/hypr-power-border"\)$' \
+    "$( (cat files/hypr/keybinds.lua; hypr_compact <<<"$wb_hypr") | hypr_power_border)"
 
 check_grep "hypr: desktop background is black" '^ +background_color = "rgba\(000000ff\)",$' "$oled"
 check "hypr: oled edit is idempotent" "$oled" "$(hypr_oled <<<"$oled")"
@@ -511,6 +537,7 @@ for p in 1 0; do
     check "dry run PORTABLE=$p exits 0" 0 "$rc"
     check_grep "dry run PORTABLE=$p reaches the summary" '==> Done' "$res"
     check_grep "dry run PORTABLE=$p runs limine-update" '^\+ sudo limine-update$' "$res"
+    check_grep "dry run PORTABLE=$p leaves the enroll commands to the hooks of limine-mkinitcpio-hook" 'COMMANDS_(BEFORE|AFTER)_SAVE' "$res" absent
     check_grep "dry run PORTABLE=$p never installs cachyos-hooks" 'cachyos-hooks' "$res" absent
     if [[ $p == 1 ]]; then
         check_grep "portable keeps Limine res of the NVRAM" 'SKIP_UEFI=yes ENABLE_LIMINE_FALLBACK=yes' "$res"
@@ -594,6 +621,8 @@ if command -v script >/dev/null; then
     check_grep "power tools: the answer to the question counts" 'tools=tuned-next' "$asked"
 fi
 
+check_grep "power tools: a dry run on a fresh machine shows the ryzen-klock install" '^\+ .*/ryzen-77735hs-klock/scripts/install$' "$fresh"
+check_grep "power tools: a dry run on a fresh machine reports nothing missing" '^WARN' "$fresh" absent
 harness() { DRY_RUN=1 HOME=$op/home KLOCK_HARNESS_AGENTS=$1 bash -c 'source ./post-install.sh; setup_harness' 2>&1; }
 check_grep "harness: installs the npm package with its tools" '^\+ npx --yes klock-harness@latest --yes --tools --tailscale$' "$(harness '')"
 check_grep "harness: says how to use your own rules" 'set KLOCK_HARNESS_AGENTS and run again' "$(harness '')"

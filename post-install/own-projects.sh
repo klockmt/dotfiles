@@ -58,6 +58,8 @@ setup_ryzen_klock() {
     local dir=${XDG_CACHE_HOME:-$HOME/.cache}/ryzen-77735hs-klock
     run paru -S --needed ryzenadj-git ryzen_smu-dkms-git || { warn "ryzen-klock needs ryzenadj; not installed"; return 0; }
     fetch_project ryzen-77735hs-klock || return 0
+    # Under DRY_RUN on a fresh machine the clone above was only printed.
+    if [[ $DRY_RUN == 1 && ! -d $dir ]]; then run "$dir/scripts/install"; return 0; fi
     if [[ ! -x $dir/scripts/install ]]; then warn "ryzen-klock: $dir/scripts/install missing; not installed"; return 0; fi
     DRY_RUN=$DRY_RUN "$dir/scripts/install" || warn "ryzen-klock install failed: see the output above"
 }

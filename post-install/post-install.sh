@@ -96,12 +96,22 @@ run() {
 }
 sudo_run() { run sudo "$@"; }
 
+# root_check CMD...: a read-only test as root, because the ESP is often mounted for root only (0700).
+root_check() {
+    if [[ $DRY_RUN == 1 ]]; then "$@"; else sudo "$@"; fi 2>/dev/null
+}
+
 # put_file SRC DEST MODE: install a root-owned file, keeping DEST.pre-migration once.
 put_file() {
     local src=$1 dest=$2 mode=$3
-    if [[ -e $dest ]] && cmp -s "$src" "$dest"; then return 0; fi
-    if [[ -e $dest && ! -e $dest.pre-migration ]]; then sudo_run cp -a "$dest" "$dest.pre-migration"; fi
+    if root_check cmp -s "$src" "$dest"; then return 0; fi
+    backup_once "$dest"
     sudo_run install -Dm"$mode" "$src" "$dest"
+}
+
+# backup_once FILE: copy FILE to FILE.pre-migration, unless there is no FILE or the copy exists.
+backup_once() {
+    if root_check test -e "$1" && ! root_check test -e "$1.pre-migration"; then sudo_run cp -a "$1" "$1.pre-migration"; fi
 }
 
 # write_root DEST MODE < content: like put_file, with the content on stdin.
@@ -275,7 +285,7 @@ setup_limine() {
     say "Limine: limine-mkinitcpio-hook takes over the boot entries"
     local conf=$ESP/limine.conf mid new
     mid=$(cat /etc/machine-id)
-    if [[ -e $conf && ! -e $conf.pre-migration ]]; then sudo_run cp "$conf" "$conf.pre-migration"; fi
+    backup_once "$conf"
 
     build_cmdline < /proc/cmdline | write_root /etc/kernel/cmdline 644
     local keys=("ESP_PATH=\"$ESP\"" 'BOOT_ORDER="*, *lts, *fallback, Snapshots"')
@@ -302,6 +312,20 @@ setup_limine() {
     done < <(boot_refs <<<"$new")
     if [[ $missing == 1 ]]; then warn "old entries kept"; return 0; fi
     printf '%s\n' "$new" | write_root "$conf" 644
+    retire_loader_confs
+}
+
+# retire_loader_confs: archinstall keeps limine.conf next to its loader, and Limine reads that one before
+# $ESP/limine.conf. Its entry boots the kernel the hook no longer updates, so it steps aside.
+retire_loader_confs() {
+    local dir conf
+    for dir in arch-limine limine BOOT; do
+        conf=$ESP/EFI/$dir/limine.conf
+        if root_check grep -qE '^[[:space:]]*protocol:[[:space:]]*linux' "$conf"; then
+            sudo_run mv "$conf" "$conf.pre-migration"
+            echo "old $conf kept as $conf.pre-migration; its loader now shows $ESP/limine.conf"
+        fi
+    done
 }
 
 # conf_set FILE KEY=VALUE...: set keys in a root-owned shell-style config.
@@ -337,8 +361,7 @@ setup_snapper() {
     conf_set /etc/limine-snapper-sync.conf \
         "ROOT_SUBVOLUME_PATH=\"$ROOT_FSROOT\"" "ROOT_SNAPSHOTS_PATH=\"$snaps\"" \
         LIMIT_USAGE_PERCENT=85 MAX_SNAPSHOT_ENTRIES=8 RESTORE_METHOD=replace \
-        SET_SNAPSHOT_AS_DEFAULT=no SNAPSHOT_FORMAT_CHOICE=2 \
-        'COMMANDS_BEFORE_SAVE="limine-reset-enroll"' 'COMMANDS_AFTER_SAVE="limine-enroll-config"'
+        SET_SNAPSHOT_AS_DEFAULT=no SNAPSHOT_FORMAT_CHOICE=2
 }
 
 setup_btrfs() {
@@ -467,7 +490,7 @@ hypr_compact() {
 hypr_power_border() {
     local src
     src=$(cat)
-    if grep -q 'hypr-power-border' <<<"$src"; then printf '%s\n' "$src"; return 0; fi
+    if grep -q 'exec_cmd(".*hypr-power-border")' <<<"$src"; then printf '%s\n' "$src"; return 0; fi
     sed 's/^\(\s*\)hl\.exec_cmd("$HOME\/\.local\/bin\/hypr-compact-workspaces")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-power-border")/' <<<"$src"
 }
 
@@ -625,7 +648,7 @@ summary() {
   1. Reboot. The Limine menu should show "Arch Linux" with a "Snapshots" submenu.
   2. Check: snapper -c root list; systemctl --failed; systemctl --user --failed
   3. Log out and back in so fish becomes the login shell.
-  4. The old limine.conf is on the ESP as limine.conf.pre-migration.
+  4. The old limine.conf, if there was one, is where it was as limine.conf.pre-migration.
   5. Telegram/AyuGram theme: send ~/.local/share/telegram-themes/oled-black.tdesktop-theme
      to Saved Messages, open it from the chat and press Apply.
 EOF
