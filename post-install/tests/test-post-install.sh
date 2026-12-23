@@ -347,6 +347,65 @@ check_grep "hypr autostart starts waybar after mako" '^  hl\.exec_cmd\("waybar"\
 check "hypr autostart adds waybar once" "$wb_hypr" "$(hypr_waybar <<<"$wb_hypr")"
 check_grep "hypr autostart runs the workspace compaction" '^  hl\.exec_cmd\("\$HOME/\.local/bin/hypr-compact-workspaces"\)$' "$(hypr_compact <<<"$wb_hypr")"
 check "hypr autostart adds compaction once" "$(hypr_compact <<<"$wb_hypr")" "$(hypr_compact <<<"$(hypr_compact <<<"$wb_hypr")")"
+
+# Power border: hypr-power-border colours the focused border by tuned profile.
+pb=files/home/.local/bin/hypr-power-border
+border() { bash -c 'source "$1"; border_for "$2"' _ "$pb" "$1"; }
+five_white='"rgba\(ffffffff\)", "rgba\(ffffffff\)", "rgba\(ffffffff\)", "rgba\(ffffffff\)", "rgba\(ffffffff\)"'
+check_grep "power border: Ultra-Saver is white with the last fifth green" "^\{ colors = \{ $five_white, \"rgba\(55ff77ff\)\" \}, angle = 45 \}$" "$(border Ultra-Saver)"
+check "power border: powersave looks like Ultra-Saver" "$(border Ultra-Saver)" "$(border powersave)"
+check_grep "power border: Kernel-comp is white with the last fifth orange" "$five_white, \"rgba\(ff8800ff\)\" \}" "$(border Kernel-comp)"
+check "power border: Gaming-mode is all red" '{ colors = { "rgba(ff3333ff)", "rgba(cc0000ff)" }, angle = 45 }' "$(border Gaming-mode)"
+check "power border: throughput-performance looks like Gaming-mode" "$(border Gaming-mode)" "$(border throughput-performance)"
+check "power border: Balanced, unknown and no profile keep the normal border" "nil nil nil nil" \
+    "$(echo "$(border Balanced)" "$(border balanced)" "$(border other)" "$(border '')")"
+
+# The whole listener against fakes. `after N` waits until N borders were set, so each fake speaks in turn.
+pf=$(mktemp -d); mkdir -p "$pf/bin" "$pf/hypr/inst"; touch "$pf/evals"
+cat > "$pf/bin/after" <<'EOF'
+#!/usr/bin/env bash
+for _ in {1..100}; do [[ $(wc -l < "$PF/evals") -ge $1 ]] && exit 0; sleep 0.05; done
+EOF
+cat > "$pf/bin/busctl" <<'EOF'
+#!/usr/bin/env bash
+[[ -s $PF/profile ]] || { echo "Call failed: Destination does not exist" >&2; exit 1; }
+printf '{"type":"s","data":["%s"]}\n' "$(cat "$PF/profile")"
+EOF
+cat > "$pf/bin/hyprctl" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >> "$PF/evals"; echo ok
+EOF
+cat > "$pf/bin/gdbus" <<'EOF'
+#!/usr/bin/env bash
+echo $$ > "$PF/gdbus.pid"
+echo 'Monitoring signals on object /Tuned owned by com.redhat.tuned'
+echo Ultra-Saver > "$PF/profile"; echo 'The name com.redhat.tuned is owned by :1.17'; after 1
+echo Gaming-mode > "$PF/profile"; echo "/Tuned: com.redhat.tuned.control.profile_changed ('Gaming-mode', true, 'OK')"; after 2
+rm "$PF/profile"; echo 'The name com.redhat.tuned does not have an owner'
+exec sleep 60
+EOF
+cat > "$pf/bin/socat" <<'EOF'
+#!/usr/bin/env bash
+after 3; echo Kernel-comp > "$PF/profile"; echo 'openwindow>>1,1,kitty,kitty'; echo 'configreloaded>>'; after 4
+EOF
+chmod +x "$pf"/bin/*
+power_border() { PF="$pf" PATH="$pf/bin:$PATH" XDG_RUNTIME_DIR="$pf" HYPRLAND_INSTANCE_SIGNATURE=inst timeout 20 bash "$pb"; }
+power_border; rc=$?
+check "power border: ends when Hyprland closes its socket" 0 "$rc"
+check "power border: start, switch, tuned gone and config reload each set the border" \
+    $'55ff77ff\nff3333ff\nnil\nff8800ff' "$(grep -oE '55ff77ff|ff3333ff|nil|ff8800ff' "$pf/evals")"
+check "power border: the normal border comes from the config, saved before the first change" 4 \
+    "$(grep -cE '^eval power_border_normal = power_border_normal or hl\.get_config\("general\.col\.active_border"\); hl\.config\(.* or power_border_normal \} \} \}\)$' "$pf/evals")"
+for _ in {1..40}; do kill -0 "$(cat "$pf/gdbus.pid")" 2>/dev/null || break; sleep 0.05; done
+check "power border: leaves no gdbus behind" gone "$(if kill -0 "$(cat "$pf/gdbus.pid")" 2>/dev/null; then echo running; else echo gone; fi)"
+: > "$pf/evals"
+flock "$pf/hypr/inst/power-border.lock" env PF="$pf" PATH="$pf/bin:$PATH" XDG_RUNTIME_DIR="$pf" HYPRLAND_INSTANCE_SIGNATURE=inst timeout 20 bash "$pb"
+check "power border: a second listener on the same Hyprland quits" "0 " "$? $(cat "$pf/evals")"
+rm -rf "$pf"
+pb_hypr=$(hypr_compact <<<"$wb_hypr" | hypr_power_border)
+check_grep "hypr autostart runs the power border" '^  hl\.exec_cmd\("\$HOME/\.local/bin/hypr-power-border"\)$' "$pb_hypr"
+check "hypr autostart adds the power border once" "$pb_hypr" "$(hypr_power_border <<<"$pb_hypr")"
+
 check_grep "hypr: desktop background is black" '^ +background_color = "rgba\(000000ff\)",$' "$oled"
 check "hypr: oled edit is idempotent" "$oled" "$(hypr_oled <<<"$oled")"
 th=$(mktemp -d)

@@ -8,6 +8,11 @@ All notable changes to this repo are listed here. The format follows
 
 ### Added
 
+- The border of the focused window shows the tuned profile: white with a green
+  end for `Ultra-Saver` and `powersave`, red for `Gaming-mode` and
+  `throughput-performance`, white with an orange end for `Kernel-comp`. Other
+  profiles keep the border of `hyprland.lua` (`hypr-power-border`, started
+  with the session).
 - `post-install.sh` installs GParted with what it needs to open on Wayland
   (`xorg-xhost`) and to edit NTFS and FAT partitions (`ntfsprogs`,
   `dosfstools`, `mtools`).

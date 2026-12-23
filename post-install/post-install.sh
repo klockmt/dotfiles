@@ -520,6 +520,14 @@ hypr_compact() {
     sed 's/^\(\s*\)hl\.exec_cmd("waybar")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-compact-workspaces")/' <<<"$src"
 }
 
+# hypr_power_border < hyprland.lua: start the tuned profile border with the session, after the compaction. Adds the line once.
+hypr_power_border() {
+    local src
+    src=$(cat)
+    if grep -q 'hypr-power-border' <<<"$src"; then printf '%s\n' "$src"; return 0; fi
+    sed 's/^\(\s*\)hl\.exec_cmd("$HOME\/\.local\/bin\/hypr-compact-workspaces")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-power-border")/' <<<"$src"
+}
+
 # hypr_scale < hyprland.lua: monitor scale 1.25 ("auto" picks 1.5 on a 1920x1200 15" panel, which looks zoomed).
 hypr_scale() {
     sed 's/^\(\s*\)scale    = .*,$/\1scale    = 1.25,/'
@@ -616,7 +624,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_qt_theme | hypr_touchpad_scroll | hypr_scale | hypr_xwayland > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_power_border | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_qt_theme | hypr_touchpad_scroll | hypr_scale | hypr_xwayland > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {
