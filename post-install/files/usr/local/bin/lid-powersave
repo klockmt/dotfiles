@@ -1,26 +1,22 @@
 #!/bin/sh
-# Called by acpid on lid events. Close: save the current power profile and
+# Called by acpid on lid events. Close: save the active tuned profile and
 # switch to power-saver. Open: restore the saved profile.
+# The saved name is tuned's own, not the power slider's: tuned-ppd calls a profile
+# without a slider position (Kernel-comp) "unknown" and refuses that name back.
 # Needs root: tuned-ppd refuses ActiveProfile changes from other users.
-STATE=/run/lid-powersave.prev
+STATE=${LID_STATE:-/run/lid-powersave.prev}
+ACTIVE=${TUNED_ACTIVE:-/etc/tuned/active_profile}
 PPD=net.hadess.PowerProfiles
 OBJ=/net/hadess/PowerProfiles
-
-get() {
-    busctl --system get-property "$PPD" "$OBJ" "$PPD" ActiveProfile | cut -d'"' -f2
-}
-set_profile() {
-    busctl --system set-property "$PPD" "$OBJ" "$PPD" ActiveProfile s "$1"
-}
 
 case "$1" in
     close)
         # Keep the first saved value if the lid event repeats.
-        [ -f "$STATE" ] || get > "$STATE"
-        set_profile power-saver
+        [ -s "$STATE" ] || cat "$ACTIVE" > "$STATE"
+        busctl --system set-property "$PPD" "$OBJ" "$PPD" ActiveProfile s power-saver
         ;;
     open)
-        [ -f "$STATE" ] && set_profile "$(cat "$STATE")"
+        [ -s "$STATE" ] && tuned-adm profile "$(cat "$STATE")"
         rm -f "$STATE"
         ;;
 esac

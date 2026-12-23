@@ -419,6 +419,37 @@ check "hypr autostart adds the power border once" "$pb_hypr" "$(hypr_power_borde
 
 check_grep "hypr: desktop background is black" '^ +background_color = "rgba\(000000ff\)",$' "$oled"
 check "hypr: oled edit is idempotent" "$oled" "$(hypr_oled <<<"$oled")"
+# lid-powersave: a tuned profile without a power slider position (Kernel-comp) must come back too.
+ld=$(mktemp -d)
+mkdir "$ld/bin"
+cat > "$ld/bin/busctl" <<'FAKE'
+#!/bin/sh
+echo "busctl $*" >> "$LID_CALLS"
+echo 's "unknown"' # what tuned-ppd answers for a profile outside the slider
+FAKE
+cat > "$ld/bin/tuned-adm" <<'FAKE'
+#!/bin/sh
+echo "tuned-adm $*" >> "$LID_CALLS"
+FAKE
+chmod +x "$ld/bin/busctl" "$ld/bin/tuned-adm"
+lid() {
+    PATH="$ld/bin:$PATH" LID_CALLS="$ld/calls" LID_STATE="$ld/state" TUNED_ACTIVE="$ld/active" \
+        sh files/usr/local/bin/lid-powersave "$1"
+}
+echo Kernel-comp > "$ld/active"
+lid close
+check_grep "lid: closing goes to power-saver" 'ActiveProfile s power-saver$' "$(cat "$ld/calls")"
+echo Ultra-Saver > "$ld/active"
+lid close
+: > "$ld/calls"
+lid open
+check "lid: opening brings back the profile from before the first close" \
+    "tuned-adm profile Kernel-comp" "$(cat "$ld/calls")"
+: > "$ld/calls"
+lid open
+check "lid: a second open changes nothing" "" "$(cat "$ld/calls")"
+rm -rf "$ld"
+
 th=$(mktemp -d)
 HOME="$th" bash -c 'source ./post-install.sh; install_user_files' >/dev/null 2>&1
 check "theme files copied into a fresh home" 0 "$(test -f "$th/.config/gtk-4.0/gtk.css" && test -f "$th/.config/hypr/hyprlock.conf"; echo $?)"
