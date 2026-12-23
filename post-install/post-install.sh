@@ -56,6 +56,8 @@ PACKAGES=(
     xdg-utils gtk3
     # sets the text size of X11 apps (see hypr_xwayland)
     xorg-xrdb
+    # reads Hyprland's event socket for the listeners in files/home/.local/bin
+    socat
     # partition editor; it runs as root, and xhost lets root open a window on Wayland.
     # It edits NTFS and FAT only through the tools of each one.
     gparted xorg-xhost ntfsprogs dosfstools mtools
@@ -518,6 +520,14 @@ hypr_compact() {
     sed 's/^\(\s*\)hl\.exec_cmd("waybar")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-compact-workspaces")/' <<<"$src"
 }
 
+# hypr_power_border < hyprland.lua: start the tuned profile border with the session, after the compaction. Adds the line once.
+hypr_power_border() {
+    local src
+    src=$(cat)
+    if grep -q 'hypr-power-border' <<<"$src"; then printf '%s\n' "$src"; return 0; fi
+    sed 's/^\(\s*\)hl\.exec_cmd("$HOME\/\.local\/bin\/hypr-compact-workspaces")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-power-border")/' <<<"$src"
+}
+
 # hypr_scale < hyprland.lua: monitor scale 1.25 ("auto" picks 1.5 on a 1920x1200 15" panel, which looks zoomed).
 hypr_scale() {
     sed 's/^\(\s*\)scale    = .*,$/\1scale    = 1.25,/'
@@ -576,14 +586,23 @@ hypr_rounding() {
     sed 's/^\(\s*\)rounding       = 10,$/\1rounding       = 12,/'
 }
 
-# hypr_oled < hyprland.lua: palette for the desktop. Focused border: white-to-blue gradient;
-# unfocused border: #595959; desktop background: #000000. Rewrites the border lines whatever they held,
-# so a new palette replaces the old one. Adds background_color once.
+# hypr_active_border < hyprland.lua: focused border white with the last fifth blue. Hyprland spaces the colours
+# evenly, so the repeated white sets the share. hypr-power-border changes the last colour by tuned profile and
+# takes this one as the normal border. Replaces only Hyprland's default and this repo's old half-blue border.
+hypr_active_border() {
+    local src white='"rgba(ffffffff)"' new
+    new="active_border   = { colors = {$white, $white, $white, $white, $white, \"rgba(0088ffff)\"}, angle = 45 },"
+    src=$(sed -E "s/^(\s*)active_border\s*= \{ colors = \{(\"rgba\(33ccffee\)\", \"rgba\(00ff99ee\)\"|\"rgba\(ffffffff\)\", \"rgba\(0088ffff\)\")\}, angle = 45 \},/\1$new/")
+    if ! grep -qF "$new" <<<"$src"; then warn "hyprland.lua has its own focused border (active_border); left as it is"; fi
+    printf '%s\n' "$src"
+}
+
+# hypr_oled < hyprland.lua: palette for the desktop. Unfocused border: #595959; desktop background: #000000.
+# Rewrites the unfocused border whatever it held, so a new palette replaces the old one. Adds background_color once.
 hypr_oled() {
     local src
     src=$(cat)
-    src=$(sed -e 's/^\(\s*\)active_border .*/\1active_border   = { colors = {"rgba(ffffffff)", "rgba(0088ffff)"}, angle = 45 },/' \
-              -e 's/^\(\s*\)inactive_border .*/\1inactive_border = "rgba(595959ff)",/' <<<"$src")
+    src=$(sed 's/^\(\s*\)inactive_border .*/\1inactive_border = "rgba(595959ff)",/' <<<"$src")
     if ! grep -q 'background_color' <<<"$src"; then
         src=$(sed 's/^\(\s*\)disable_hyprland_logo\(.*\)$/&\n\1background_color = "rgba(000000ff)",/' <<<"$src")
     fi
@@ -614,7 +633,7 @@ hl.on("hyprland.start", function ()
 end)
 EOF
     fi
-    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_oled | hypr_waybar | hypr_compact | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_qt_theme | hypr_touchpad_scroll | hypr_scale | hypr_xwayland > "$conf.tmp" && mv "$conf.tmp" "$conf"
+    hypr_wofi < "$conf" | hypr_file_manager | hypr_keybinds "$HERE/files/hypr/keybinds.lua" | hypr_active_border | hypr_oled | hypr_waybar | hypr_compact | hypr_power_border | hypr_rounding | hypr_gaps | hypr_cursor | hypr_cursor_size | hypr_qt_theme | hypr_touchpad_scroll | hypr_scale | hypr_xwayland > "$conf.tmp" && mv "$conf.tmp" "$conf"
 }
 
 setup_keyboard() {
