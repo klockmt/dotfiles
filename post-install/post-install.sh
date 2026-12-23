@@ -467,7 +467,7 @@ hypr_compact() {
 hypr_power_border() {
     local src
     src=$(cat)
-    if grep -q 'hypr-power-border' <<<"$src"; then printf '%s\n' "$src"; return 0; fi
+    if grep -q 'exec_cmd(".*hypr-power-border")' <<<"$src"; then printf '%s\n' "$src"; return 0; fi
     sed 's/^\(\s*\)hl\.exec_cmd("$HOME\/\.local\/bin\/hypr-compact-workspaces")$/&\n\1hl.exec_cmd("$HOME\/.local\/bin\/hypr-power-border")/' <<<"$src"
 }
 

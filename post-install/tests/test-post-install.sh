@@ -427,6 +427,9 @@ rm -rf "$pf"
 pb_hypr=$(hypr_compact <<<"$wb_hypr" | hypr_power_border)
 check_grep "hypr autostart runs the power border" '^  hl\.exec_cmd\("\$HOME/\.local/bin/hypr-power-border"\)$' "$pb_hypr"
 check "hypr autostart adds the power border once" "$pb_hypr" "$(hypr_power_border <<<"$pb_hypr")"
+# A comment in keybinds.lua names the script; on a fresh hyprland.lua that alone must not count as started.
+check_grep "hypr autostart runs the power border next to keybinds.lua" '^  hl\.exec_cmd\("\$HOME/\.local/bin/hypr-power-border"\)$' \
+    "$( (cat files/hypr/keybinds.lua; hypr_compact <<<"$wb_hypr") | hypr_power_border)"
 
 check_grep "hypr: desktop background is black" '^ +background_color = "rgba\(000000ff\)",$' "$oled"
 check "hypr: oled edit is idempotent" "$oled" "$(hypr_oled <<<"$oled")"
