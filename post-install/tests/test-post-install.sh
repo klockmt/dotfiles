@@ -392,21 +392,28 @@ echo $$ > "$PF/gdbus.pid"
 echo 'Monitoring signals on object /Tuned owned by com.redhat.tuned'
 echo Ultra-Saver > "$PF/profile"; echo 'The name com.redhat.tuned is owned by :1.17'; after 1
 echo Gaming-mode > "$PF/profile"; echo "/Tuned: com.redhat.tuned.control.profile_changed ('Gaming-mode', true, 'OK')"; after 2
+echo Balanced > "$PF/profile"; echo "/Tuned: com.redhat.tuned.control.profile_changed ('Balanced', true, 'OK')"; after 3
 rm "$PF/profile"; echo 'The name com.redhat.tuned does not have an owner'
 exec sleep 60
 EOF
 cat > "$pf/bin/socat" <<'EOF'
 #!/usr/bin/env bash
-after 3; echo Kernel-comp > "$PF/profile"; echo 'openwindow>>1,1,kitty,kitty'; echo 'configreloaded>>'; after 4
+after 4; echo Kernel-comp > "$PF/profile"; echo 'openwindow>>1,1,kitty,kitty'; echo 'configreloaded>>'; after 5
+EOF
+cat > "$pf/bin/notify-send" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >> "$PF/notices"; echo 7
 EOF
 chmod +x "$pf"/bin/*
 power_border() { PF="$pf" PATH="$pf/bin:$PATH" XDG_RUNTIME_DIR="$pf" HYPRLAND_INSTANCE_SIGNATURE=inst timeout 20 bash "$pb"; }
 power_border; rc=$?
 check "power border: ends when Hyprland closes its socket" 0 "$rc"
 check "power border: start, switch, tuned gone and config reload each set the border" \
-    $'55ff77ff\nff3333ff\nnil\n404040ff' "$(grep -oE '55ff77ff|ff3333ff|nil|404040ff' "$pf/evals")"
-check "power border: the normal border comes from the config, saved before the first change" 4 \
+    $'55ff77ff\nff3333ff\nnil\nnil\n404040ff' "$(grep -oE '55ff77ff|ff3333ff|nil|404040ff' "$pf/evals")"
+check "power border: the normal border comes from the config, saved before the first change" 5 \
     "$(grep -cE '^eval power_border_normal = power_border_normal or hl\.get_config\("general\.col\.active_border"\); hl\.config\(.* or power_border_normal \} \} \}\)$' "$pf/evals")"
+check "power border: only a switch notifies, and the next one takes its place" \
+    $'0 Gaming-mode\n7 Balanced' "$(sed -n 's/.*--replace-id=\([0-9]*\).* \([^ ]*\)$/\1 \2/p' "$pf/notices" 2>/dev/null)"
 for _ in {1..40}; do kill -0 "$(cat "$pf/gdbus.pid")" 2>/dev/null || break; sleep 0.05; done
 check "power border: leaves no gdbus behind" gone "$(if kill -0 "$(cat "$pf/gdbus.pid")" 2>/dev/null; then echo running; else echo gone; fi)"
 : > "$pf/evals"

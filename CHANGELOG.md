@@ -8,6 +8,7 @@ All notable changes to this repo are listed here. The format follows
 
 ### Added
 
+- A notification names the power mode each time it changes (`hypr-power-border`).
 - `Super+F5` to `Super+F8` switch the power mode: `Ultra-Saver`, `Balanced`,
   `Gaming-mode` and `Kernel-comp` (profiles of tuned-next).
 - The border of the focused window shows the tuned profile in its last fifth;
