@@ -9,13 +9,14 @@ ACTIVE=${TUNED_ACTIVE:-/etc/tuned/active_profile}
 PPD=net.hadess.PowerProfiles
 OBJ=/net/hadess/PowerProfiles
 
-case "$1" in
-    close)
+# acpid passes the whole event: "button/lid LID close".
+case "$*" in
+    *close)
         # Keep the first saved value if the lid event repeats.
         [ -s "$STATE" ] || cat "$ACTIVE" > "$STATE"
         busctl --system set-property "$PPD" "$OBJ" "$PPD" ActiveProfile s power-saver
         ;;
-    open)
+    *open)
         [ -s "$STATE" ] && tuned-adm profile "$(cat "$STATE")"
         rm -f "$STATE"
         ;;
