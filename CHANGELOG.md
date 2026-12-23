@@ -8,6 +8,8 @@ All notable changes to this repo are listed here. The format follows
 
 ### Added
 
+- `Super+F5` to `Super+F8` switch the power mode: `Ultra-Saver`, `Balanced`,
+  `Gaming-mode` and `Kernel-comp` (profiles of tuned-next).
 - The border of the focused window shows the tuned profile in its last fifth;
   the rest is white. Light green for `Ultra-Saver` and `powersave`, red for
   `Gaming-mode` and `throughput-performance`, dark grey for `Kernel-comp`.

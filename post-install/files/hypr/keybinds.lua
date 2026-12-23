@@ -23,6 +23,12 @@ hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + SHIFT + Escape", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind("Print", hl.dsp.exec_cmd("grim -g \"$(slurp)\" - | wl-copy"))
 
+-- Power mode; the border colour shows the active one (hypr-power-border)
+hl.bind(mainMod .. " + F5", hl.dsp.exec_cmd("tuned-adm profile Ultra-Saver"))
+hl.bind(mainMod .. " + F6", hl.dsp.exec_cmd("tuned-adm profile Balanced"))
+hl.bind(mainMod .. " + F7", hl.dsp.exec_cmd("tuned-adm profile Gaming-mode"))
+hl.bind(mainMod .. " + F8", hl.dsp.exec_cmd("tuned-adm profile Kernel-comp"))
+
 -- Windows
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + M", hl.dsp.window.fullscreen({ mode = "maximized" }))

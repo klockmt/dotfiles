@@ -458,6 +458,11 @@ for e in 'button/lid LID close' 'button/lid LID open'; do
 done
 rm -rf "$ld"
 
+i=5
+for p in Ultra-Saver Balanced Gaming-mode Kernel-comp; do
+    check_grep "hypr: Super+F$i switches to $p" "mainMod .. \" [+] F$i\", *hl.dsp.exec_cmd[(]\"tuned-adm profile $p\"[)]" "$(cat files/hypr/keybinds.lua)"
+    i=$((i + 1))
+done
 
 th=$(mktemp -d)
 HOME="$th" bash -c 'source ./post-install.sh; install_user_files' >/dev/null 2>&1
