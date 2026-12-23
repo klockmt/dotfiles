@@ -179,7 +179,18 @@ check_grep "mako background is black" '^background-color=#000000' "$(cat files/h
 check_grep "hyprlock background is black" '^ *color = rgb\(000000\)' "$(cat files/home/.config/hypr/hyprlock.conf)"
 oled_fixture=$'    misc = {\n        disable_hyprland_logo   = true, -- If true\n    },\n    general = {\n        col = {\n            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },\n            inactive_border = "rgba(595959aa)",\n        },\n    },'
 oled=$(hypr_oled <<<"$oled_fixture")
-check_grep "hypr: focused border is the white-to-blue gradient" 'active_border   = \{ colors = \{"rgba\(ffffffff\)", "rgba\(0088ffff\)"\}, angle = 45 \},' "$oled"
+blue_end='active_border   = { colors = {"rgba(ffffffff)", "rgba(ffffffff)", "rgba(ffffffff)", "rgba(ffffffff)", "rgba(ffffffff)", "rgba(0088ffff)"}, angle = 45 },'
+focused() { hypr_active_border <<<"            $1" 2>&1; }
+check "hypr: Hyprland's default focused border becomes white with the last fifth blue" "            $blue_end" \
+    "$(focused 'active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },')"
+check "hypr: the old half-blue focused border becomes white with the last fifth blue" "            $blue_end" \
+    "$(focused 'active_border   = { colors = {"rgba(ffffffff)", "rgba(0088ffff)"}, angle = 45 },')"
+check "hypr: a second run keeps the focused border, without a note" "            $blue_end" "$(focused "$blue_end")"
+own_border='            active_border   = "rgba(ff00ffff)",'
+check "hypr: a customised focused border is left alone" "$own_border" "$(hypr_active_border <<<"$own_border" 2>/dev/null)"
+check_grep "hypr: a customised focused border gets a note" '^WARN: .*focused border' "$(hypr_active_border <<<"$own_border" 2>&1 >/dev/null)"
+check_grep "hypr: the palette edit does not touch the focused border" '33ccffee' "$oled"
+check_grep "hypr: setup runs the focused border edit" '\| hypr_active_border \|' "$(declare -f setup_hypr)"
 check_grep "hypr: unfocused border is the discrete grey" 'inactive_border = "rgba\(595959ff\)",' "$oled"
 check "hypr: a second run keeps the palette" "$oled" "$(hypr_oled <<<"$oled")"
 check_grep "palette: alert red reaches mako critical (urgency=critical is the mako criteria)" '^\[urgency=critical\]$' "$(cat files/home/.config/mako/config)"
@@ -351,12 +362,12 @@ check "hypr autostart adds compaction once" "$(hypr_compact <<<"$wb_hypr")" "$(h
 # Power border: hypr-power-border colours the focused border by tuned profile.
 pb=files/home/.local/bin/hypr-power-border
 border() { bash -c 'source "$1"; border_for "$2"' _ "$pb" "$1"; }
-five_white='"rgba\(ffffffff\)", "rgba\(ffffffff\)", "rgba\(ffffffff\)", "rgba\(ffffffff\)", "rgba\(ffffffff\)"'
-check_grep "power border: Ultra-Saver is white with the last fifth green" "^\{ colors = \{ $five_white, \"rgba\(55ff77ff\)\" \}, angle = 45 \}$" "$(border Ultra-Saver)"
-check "power border: powersave looks like Ultra-Saver" "$(border Ultra-Saver)" "$(border powersave)"
-check_grep "power border: Kernel-comp is white with the last fifth orange" "$five_white, \"rgba\(ff8800ff\)\" \}" "$(border Kernel-comp)"
-check "power border: Gaming-mode is all red" '{ colors = { "rgba(ff3333ff)", "rgba(cc0000ff)" }, angle = 45 }' "$(border Gaming-mode)"
-check "power border: throughput-performance looks like Gaming-mode" "$(border Gaming-mode)" "$(border throughput-performance)"
+fifth() { echo "{ colors = { \"rgba(ffffffff)\", \"rgba(ffffffff)\", \"rgba(ffffffff)\", \"rgba(ffffffff)\", \"rgba(ffffffff)\", \"rgba($1)\" }, angle = 45 }"; }
+check "power border: Ultra-Saver is white with the last fifth green" "$(fifth 55ff77ff)" "$(border Ultra-Saver)"
+check "power border: powersave looks like Ultra-Saver" "$(fifth 55ff77ff)" "$(border powersave)"
+check "power border: Gaming-mode is white with the last fifth red" "$(fifth ff3333ff)" "$(border Gaming-mode)"
+check "power border: throughput-performance looks like Gaming-mode" "$(fifth ff3333ff)" "$(border throughput-performance)"
+check "power border: Kernel-comp is white with the last fifth dark grey" "$(fifth 404040ff)" "$(border Kernel-comp)"
 check "power border: Balanced, unknown and no profile keep the normal border" "nil nil nil nil" \
     "$(echo "$(border Balanced)" "$(border balanced)" "$(border other)" "$(border '')")"
 
@@ -393,7 +404,7 @@ power_border() { PF="$pf" PATH="$pf/bin:$PATH" XDG_RUNTIME_DIR="$pf" HYPRLAND_IN
 power_border; rc=$?
 check "power border: ends when Hyprland closes its socket" 0 "$rc"
 check "power border: start, switch, tuned gone and config reload each set the border" \
-    $'55ff77ff\nff3333ff\nnil\nff8800ff' "$(grep -oE '55ff77ff|ff3333ff|nil|ff8800ff' "$pf/evals")"
+    $'55ff77ff\nff3333ff\nnil\n404040ff' "$(grep -oE '55ff77ff|ff3333ff|nil|404040ff' "$pf/evals")"
 check "power border: the normal border comes from the config, saved before the first change" 4 \
     "$(grep -cE '^eval power_border_normal = power_border_normal or hl\.get_config\("general\.col\.active_border"\); hl\.config\(.* or power_border_normal \} \} \}\)$' "$pf/evals")"
 for _ in {1..40}; do kill -0 "$(cat "$pf/gdbus.pid")" 2>/dev/null || break; sleep 0.05; done

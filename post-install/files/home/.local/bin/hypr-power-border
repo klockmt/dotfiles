@@ -3,19 +3,17 @@
 # it ends with Hyprland. Any profile without a colour in border_for keeps the border of hyprland.lua.
 set -u
 
-# border_for PROFILE: the border as a Lua value, or nil for the normal one.
-# Hyprland spaces gradient colours evenly (gradient.glsl), so with six of them the last one only tints the
-# final fifth. The shader takes at most 10.
+# border_for PROFILE: the border as a Lua value, or nil for the normal one. Always white with one colour at the
+# end: Hyprland spaces gradient colours evenly (gradient.glsl), so the sixth one only tints the last fifth.
 border_for() {
-    local white='"rgba(ffffffff)"' colors
-    local mostly_white="$white, $white, $white, $white, $white"
+    local white='"rgba(ffffffff)"' colour
     case $1 in
-        Ultra-Saver|powersave)              colors="$mostly_white, \"rgba(55ff77ff)\"" ;;
-        Gaming-mode|throughput-performance) colors='"rgba(ff3333ff)", "rgba(cc0000ff)"' ;;
-        Kernel-comp)                        colors="$mostly_white, \"rgba(ff8800ff)\"" ;;
+        Ultra-Saver|powersave)              colour=55ff77ff ;;   # light green
+        Gaming-mode|throughput-performance) colour=ff3333ff ;;   # red
+        Kernel-comp)                        colour=404040ff ;;   # dark grey: shows on black, darker than the unfocused border
         *) echo nil; return 0 ;;
     esac
-    printf '{ colors = { %s }, angle = 45 }\n' "$colors"
+    echo "{ colors = { $white, $white, $white, $white, $white, \"rgba($colour)\" }, angle = 45 }"
 }
 
 # active_profile: empty when tuned is stopped or not installed.

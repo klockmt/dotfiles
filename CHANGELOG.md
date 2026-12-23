@@ -8,11 +8,11 @@ All notable changes to this repo are listed here. The format follows
 
 ### Added
 
-- The border of the focused window shows the tuned profile: white with a green
-  end for `Ultra-Saver` and `powersave`, red for `Gaming-mode` and
-  `throughput-performance`, white with an orange end for `Kernel-comp`. Other
-  profiles keep the border of `hyprland.lua` (`hypr-power-border`, started
-  with the session).
+- The border of the focused window shows the tuned profile in its last fifth;
+  the rest is white. Light green for `Ultra-Saver` and `powersave`, red for
+  `Gaming-mode` and `throughput-performance`, dark grey for `Kernel-comp`.
+  Other profiles keep the border of `hyprland.lua` (`hypr-power-border`,
+  started with the session).
 - `post-install.sh` installs GParted with what it needs to open on Wayland
   (`xorg-xhost`) and to edit NTFS and FAT partitions (`ntfsprogs`,
   `dosfstools`, `mtools`).
@@ -99,6 +99,10 @@ All notable changes to this repo are listed here. The format follows
 
 ### Changed
 
+- The normal border of the focused window is white with only the last fifth
+  blue, instead of fading to blue all along. `post-install.sh` replaces
+  Hyprland's default border and its own old one; a customised border is left
+  alone, with a warning.
 - Docs put OpenCode first: it is the agent used day to day, with Claude
   models through its `claude-agent` provider; Claude Code is the SDK backend
   and fallback. The README tables, the session and shell-call diagrams and
