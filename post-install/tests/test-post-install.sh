@@ -47,6 +47,21 @@ check_grep "efi entry kept" '^/Windows' "$res"
 check "boot_refs strips boot():/ and #hash" \
     $'EFI/Microsoft/Boot/bootmgfw.efi\nabc/linux/initramfs-linux\nabc/linux/vmlinuz-linux' "$(boot_refs <<<"$res")"
 
+# The ESP is mounted for root only (0700): files on it must be looked up with sudo, or the backup is skipped.
+esp=$(mktemp -d); mkdir "$esp/bin" "$esp/boot"
+cat > "$esp/bin/sudo" <<EOF
+#!/bin/sh
+chmod 700 "$esp/boot"; "\$@"; rc=\$?; chmod 000 "$esp/boot"; exit \$rc
+EOF
+chmod +x "$esp/bin/sudo"
+echo old > "$esp/boot/limine.conf"; echo new > "$esp/new"; chmod 000 "$esp/boot"
+PATH="$esp/bin:$PATH" DRY_RUN=0 put_file "$esp/new" "$esp/boot/limine.conf" 644
+PATH="$esp/bin:$PATH" DRY_RUN=0 put_file "$esp/new" "$esp/boot/limine.conf" 644
+chmod 700 "$esp/boot"
+check "limine: a root-only ESP still gets its backup, once" "new old" "$(cat "$esp/boot/limine.conf" "$esp/boot/limine.conf.pre-migration" 2>&1 | xargs)"
+check_grep "limine: no plain test of a file on the ESP" '\[\[ .*-e \$(conf|ESP)' "$(declare -f setup_limine)" absent
+rm -rf "$esp"
+
 fstab=$'# comment btrfs\nUUID=a / btrfs rw,noatime,subvol=/@ 0 0\nUUID=a /home btrfs rw,compress=zstd:3,subvol=/@home 0 0\nUUID=b /boot vfat rw 0 2'
 res=$(add_compress <<<"$fstab")
 check_grep "compress added to btrfs root" '^UUID=a / btrfs rw,noatime,subvol=/@,compress=zstd:1 0 0$' "$res"
