@@ -448,7 +448,16 @@ check "lid: opening brings back the profile from before the first close" \
 : > "$ld/calls"
 lid open
 check "lid: a second open changes nothing" "" "$(cat "$ld/calls")"
+# acpid keeps one event and one action per file: with two pairs, the last one wins and closing did nothing.
+check "lid: the acpid rule holds one event" 1 "$(grep -c '^event=' files/etc/acpi/events/lid)"
+lid_rule() { sed -n 's/^action=//p' files/etc/acpi/events/lid | tail -1 | sed "s|/usr/local/bin/|sh files/usr/local/bin/|; s|%e|$1|"; }
+for e in 'button/lid LID close' 'button/lid LID open'; do
+    : > "$ld/calls"
+    PATH="$ld/bin:$PATH" LID_CALLS="$ld/calls" LID_STATE="$ld/state" TUNED_ACTIVE="$ld/active" sh -c "$(lid_rule "$e")"
+    check "lid: the acpid action runs on '$e'" 1 "$(wc -l < "$ld/calls")"
+done
 rm -rf "$ld"
+
 
 th=$(mktemp -d)
 HOME="$th" bash -c 'source ./post-install.sh; install_user_files' >/dev/null 2>&1
