@@ -312,6 +312,20 @@ setup_limine() {
     done < <(boot_refs <<<"$new")
     if [[ $missing == 1 ]]; then warn "old entries kept"; return 0; fi
     printf '%s\n' "$new" | write_root "$conf" 644
+    retire_loader_confs
+}
+
+# retire_loader_confs: archinstall keeps limine.conf next to its loader, and Limine reads that one before
+# $ESP/limine.conf. Its entry boots the kernel the hook no longer updates, so it steps aside.
+retire_loader_confs() {
+    local dir conf
+    for dir in arch-limine limine BOOT; do
+        conf=$ESP/EFI/$dir/limine.conf
+        if root_check grep -qE '^[[:space:]]*protocol:[[:space:]]*linux' "$conf"; then
+            sudo_run mv "$conf" "$conf.pre-migration"
+            echo "old $conf kept as $conf.pre-migration; its loader now shows $ESP/limine.conf"
+        fi
+    done
 }
 
 # conf_set FILE KEY=VALUE...: set keys in a root-owned shell-style config.

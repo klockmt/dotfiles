@@ -150,6 +150,9 @@ All notable changes to this repo are listed here. The format follows
 
 ### Fixed
 
+- The Limine left by archinstall shows the new menu too. Its own `limine.conf`
+  booted a kernel that upgrades no longer touch; it is kept as
+  `limine.conf.pre-migration`.
 - The backup of `limine.conf` is made when only root can read the ESP, as
   archinstall mounts it.
 - On a fresh machine, `hypr-power-border` starts with the session. A comment in

@@ -60,6 +60,14 @@ PATH="$esp/bin:$PATH" DRY_RUN=0 put_file "$esp/new" "$esp/boot/limine.conf" 644
 chmod 700 "$esp/boot"
 check "limine: a root-only ESP still gets its backup, once" "new old" "$(cat "$esp/boot/limine.conf" "$esp/boot/limine.conf.pre-migration" 2>&1 | xargs)"
 check_grep "limine: no plain test of a file on the ESP" '\[\[ .*-e \$(conf|ESP)' "$(declare -f setup_limine)" absent
+# archinstall puts limine.conf next to its loader, where Limine reads it before the one at the top of the ESP.
+mkdir -p "$esp/boot/EFI/arch-limine" "$esp/boot/EFI/limine"
+printf '/Arch Linux (linux)\n    protocol: linux\n    path: boot():/vmlinuz-linux\n' > "$esp/boot/EFI/arch-limine/limine.conf"
+printf 'timeout: 3\n' > "$esp/boot/EFI/limine/limine.conf"
+PATH="$esp/bin:$PATH" DRY_RUN=0 ESP=$esp/boot retire_loader_confs >/dev/null 2>&1
+chmod 700 "$esp/boot"
+check "limine: the config next to the old loader steps aside, one without linux entries stays" \
+    "EFI/arch-limine/limine.conf.pre-migration EFI/limine/limine.conf" "$(cd "$esp/boot" && find EFI -type f | LC_ALL=C sort | xargs)"
 rm -rf "$esp"
 
 fstab=$'# comment btrfs\nUUID=a / btrfs rw,noatime,subvol=/@ 0 0\nUUID=a /home btrfs rw,compress=zstd:3,subvol=/@home 0 0\nUUID=b /boot vfat rw 0 2'
