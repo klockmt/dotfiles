@@ -363,6 +363,12 @@ install_glue() {
     # Lid closed -> power-saver, opened -> previous profile (acpid + tuned-ppd).
     put_file "$HERE/files/etc/acpi/events/lid" /etc/acpi/events/lid 644
     put_file "$HERE/files/usr/local/bin/lid-powersave" /usr/local/bin/lid-powersave 755
+    # Unplugged with the lid already closed -> suspend.
+    put_file "$HERE/files/usr/local/bin/lid-unplugged" /usr/local/bin/lid-unplugged 755
+    put_file "$HERE/files/etc/systemd/system/lid-unplugged.service" /etc/systemd/system/lid-unplugged.service 644
+    put_file "$HERE/files/etc/udev/rules.d/90-lid-unplugged.rules" /etc/udev/rules.d/90-lid-unplugged.rules 644
+    sudo_run systemctl daemon-reload
+    sudo_run udevadm control --reload
     install_user_files
 }
 

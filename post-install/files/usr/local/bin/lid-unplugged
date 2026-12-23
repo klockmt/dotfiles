@@ -1,0 +1,8 @@
+#!/bin/sh
+# Run by lid-unplugged.service when the charger changes: suspend if the lid is closed and the
+# laptop is now on battery. logind looks at the charger only at the moment the lid closes.
+sleep 5 # a short power cut or a loose plug does not end a remote session
+systemd-ac-power
+[ $? -eq 1 ] || exit 0
+closed=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager LidClosed)
+if [ "$closed" = "b true" ]; then systemctl suspend; fi

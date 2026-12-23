@@ -1,0 +1,6 @@
+[Unit]
+Description=Suspend when the charger is unplugged with the lid closed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lid-unplugged
