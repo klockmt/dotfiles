@@ -102,6 +102,8 @@ All notable changes to this repo are listed here. The format follows
 
 ### Changed
 
+- Closing the lid on battery suspends the laptop. It used to stay on, for remote
+  access, until the battery was empty. On the charger it still stays on.
 - The normal border of the focused window is white with only the last fifth
   blue, instead of fading to blue all along. `post-install.sh` replaces
   Hyprland's default border and its own old one; a customised border is left

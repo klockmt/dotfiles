@@ -91,7 +91,8 @@ check_grep "ssh: password login is off (keys only)" '^PasswordAuthentication no$
 check_grep "ssh: keyboard-interactive login is off too" '^KbdInteractiveAuthentication no$' "$sshd_conf"
 check_grep "ssh: root cannot log in" '^PermitRootLogin no$' "$sshd_conf"
 lid_conf=$(cat files/etc/systemd/logind.conf.d/50-lid-ignore.conf 2>/dev/null)
-for k in HandleLidSwitch HandleLidSwitchExternalPower HandleLidSwitchDocked; do
+check_grep "lid: on battery, closing it suspends" '^HandleLidSwitch=suspend$' "$lid_conf"
+for k in HandleLidSwitchExternalPower HandleLidSwitchDocked; do
     check_grep "lid: $k is ignored" "^$k=ignore\$" "$lid_conf"
 done
 ra=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_remote_access' 2>&1)
