@@ -150,6 +150,8 @@ All notable changes to this repo are listed here. The format follows
 
 ### Fixed
 
+- `DRY_RUN=1` on a new machine shows the ryzen-klock install instead of a false
+  warning that it is missing.
 - limine-snapper-sync no longer warns about deprecated settings on a new
   machine. One set up before keeps the two `COMMANDS_*_SAVE` lines in
   `/etc/limine-snapper-sync.conf`; delete them by hand.
