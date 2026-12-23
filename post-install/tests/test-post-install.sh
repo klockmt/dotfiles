@@ -95,6 +95,37 @@ check_grep "lid: on battery, closing it suspends" '^HandleLidSwitch=suspend$' "$
 for k in HandleLidSwitchExternalPower HandleLidSwitchDocked; do
     check_grep "lid: $k is ignored" "^$k=ignore\$" "$lid_conf"
 done
+# lid-unplugged: logind looks at the charger only when the lid closes, so unplugging later needs its own rule.
+lu=$(mktemp -d)
+cat > "$lu/busctl" <<'EOF'
+#!/bin/sh
+echo "b $LID_CLOSED"
+EOF
+cat > "$lu/systemd-ac-power" <<'EOF'
+#!/bin/sh
+exit "$NOT_ON_AC"
+EOF
+printf '#!/bin/sh\n:\n' > "$lu/sleep"
+cat > "$lu/systemctl" <<'EOF'
+#!/bin/sh
+echo "systemctl $*"
+EOF
+chmod +x "$lu"/*
+unplugged() { PATH="$lu:$PATH" LID_CLOSED=$1 NOT_ON_AC=$2 sh files/usr/local/bin/lid-unplugged 2>&1; }
+check "lid: unplugged while closed suspends" "systemctl suspend" "$(unplugged true 1)"
+check "lid: unplugged while open stays on" "" "$(unplugged false 1)"
+check "lid: closed with the charger back stays on" "" "$(unplugged true 0)"
+rm -rf "$lu"
+lu_rule=files/etc/udev/rules.d/90-lid-unplugged.rules
+check "lid: the udev rule is valid" 0 "$(udevadm verify "$lu_rule" >/dev/null 2>&1; echo $?)"
+check_grep "lid: a charger change starts the service" 'ENV\{POWER_SUPPLY_TYPE\}=="Mains", RUN\+="/usr/bin/systemctl --no-block start lid-unplugged\.service"' "$(cat "$lu_rule" 2>/dev/null)"
+check_grep "lid: the service runs the script" '^ExecStart=/usr/local/bin/lid-unplugged$' "$(cat files/etc/systemd/system/lid-unplugged.service 2>/dev/null)"
+lu_glue=$(DRY_RUN=1 bash -c 'source ./post-install.sh; put_file() { echo "put $2 $3"; }; install_user_files() { :; }; install_glue' 2>&1)
+for f in '/etc/udev/rules.d/90-lid-unplugged.rules 644' '/etc/systemd/system/lid-unplugged.service 644' '/usr/local/bin/lid-unplugged 755'; do
+    check_grep "lid: install_glue installs ${f% *}" "^put $f\$" "$lu_glue"
+done
+check_grep "lid: udev and systemd read the new files" 'daemon-reload.*udevadm control --reload' "$(tr '\n' ' ' <<<"$lu_glue")"
+
 ra=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_remote_access' 2>&1)
 check_grep "remote access: sshd is enabled and started" 'systemctl enable --now sshd' "$ra"
 check_grep "remote access: tailscaled is enabled and started" 'systemctl enable --now tailscaled' "$ra"

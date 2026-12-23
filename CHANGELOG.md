@@ -103,7 +103,8 @@ All notable changes to this repo are listed here. The format follows
 ### Changed
 
 - Closing the lid on battery suspends the laptop. It used to stay on, for remote
-  access, until the battery was empty. On the charger it still stays on.
+  access, until the battery was empty. On the charger it still stays on, and
+  unplugging it with the lid closed suspends it after 5 seconds.
 - The AI setup (rules, skills, hooks, plugins and tools) moved to its own project,
   [klock-harness](https://github.com/klockmt/klock-harness); `post-install.sh`
   installs it. Its global rules file is now private: point `KLOCK_HARNESS_AGENTS`
