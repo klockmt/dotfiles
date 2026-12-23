@@ -56,6 +56,8 @@ PACKAGES=(
     xdg-utils gtk3
     # sets the text size of X11 apps (see hypr_xwayland)
     xorg-xrdb
+    # reads Hyprland's event socket for the listeners in files/home/.local/bin
+    socat
     # partition editor; it runs as root, and xhost lets root open a window on Wayland.
     # It edits NTFS and FAT only through the tools of each one.
     gparted xorg-xhost ntfsprogs dosfstools mtools

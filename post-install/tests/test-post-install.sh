@@ -333,6 +333,7 @@ check_grep "theme: monospace font set even when prefer-dark is already on" 'mono
 check_grep "theme: GTK3 uses adw-gtk3-dark, so it reads the same palette as GTK4" 'gtk-theme adw-gtk3-dark' "$(cat "$gslog" 2>/dev/null)"
 rm -rf "$gs"
 check_grep "jq is in PACKAGES (audio module)" '^jq$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "socat is in PACKAGES (Hyprland event listeners)" '^socat$' "$(printf '%s\n' "${PACKAGES[@]}")"
 
 # Workspace compaction: when a workspace empties, the ones after it move down, so 1-2-3-5 becomes 1-2-3-4.
 ws() { printf '%s\n' "$@" | bash -c 'source files/home/.local/bin/hypr-compact-workspaces; workspace_moves'; }

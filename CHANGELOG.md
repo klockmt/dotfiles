@@ -125,6 +125,8 @@ All notable changes to this repo are listed here. The format follows
 
 ### Fixed
 
+- `post-install.sh` installs `socat`. Without it, `hypr-compact-workspaces` did
+  nothing on a fresh install.
 - X11 apps (GParted) are sharp on the 1.25 monitor scale: Hyprland no longer
   stretches them, and `xorg-xrdb` sets `Xft.dpi` at session start so their
   text keeps its size. Icons and other pixel-sized parts are drawn smaller.
