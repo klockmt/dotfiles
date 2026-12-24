@@ -509,7 +509,6 @@ check "theme files copied into a fresh home" "0 0" "$(exit_code_of test -f "$th/
 rm -rf "$th"
 check "askpass ships in the repo, executable" 0 \
     "$(exit_code_of test -x files/home/.local/bin/askpass-zenity)"
-check_grep "askpass runs zenity for the password" '^ *exec zenity --password' "$(cat files/home/.local/bin/askpass-zenity)"
 # install_user_files copies askpass into a fresh $HOME, and does nothing once it matches.
 uh=$(mktemp -d)
 res=$(HOME="$uh" bash -c 'source ./post-install.sh; install_user_files' 2>&1)
@@ -581,6 +580,13 @@ check "sudo-answer: control characters show as text, so no command hides behind 
 check "sudo-answer: only plain text reaches the terminal" "" "$(LC_ALL=C tr -d '\n -~' <<<"$shown")"
 check_grep "sudo-answer: the caller's prompt text is not shown" 'harmless' "$shown" absent
 check_grep "sudo-answer: a long command is cut and says so" '\.\.\. \(cut: [0-9]{4} characters in all\)$' "$(answer_shows "$(printf 'x%.0s' {1..3000})")"
+# With a display, the window names the command too. This zenity prints its arguments, one per line.
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "$WINDOW"\necho typed\n' > "$rt/zenity"; chmod +x "$rt/zenity"
+printf '#!/usr/bin/env bash\n"$ASKPASS_BIN"; exit 0\n' > "$rt/asking"
+window=$(DISPLAY=:fake PATH="$rt:$PATH" WINDOW="$rt/window" ASKPASS_BIN="$bin/askpass-zenity" "$rt/asking" -A touch /root/a_b $'c\rd')
+check "askpass window: what is typed reaches sudo" typed "$window"
+check "askpass window: the typed password is hidden" 1 "$(grep -cx -- '--hide-text' "$rt/window")"
+check "askpass window: shows the command, escaped for zenity" 1 "$(grep -cF -- "asking -A touch /root/a__b \$'c\\\\rd'" "$rt/window")"
 check "sudo-answer fails when nothing is waiting" 1 "$(XDG_RUNTIME_DIR="$rt" "$bin/sudo-answer" </dev/null >/dev/null 2>&1; echo $?)"
 rm -rf "$rt"
 

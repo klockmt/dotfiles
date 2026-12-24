@@ -14,7 +14,11 @@ asking_command() {
 }
 
 if [[ -n ${WAYLAND_DISPLAY:-}${DISPLAY:-} ]]; then
-    exec zenity --password --title="sudo"
+    # Not --password: that dialog shows no text. zenity undoes backslash escapes and takes "_" as a shortcut
+    # mark, so both are doubled to show the command as it is.
+    text=$(asking_command | fold -w 100)
+    text=${text//\\/\\\\}
+    exec zenity --entry --hide-text --title="sudo" --text="${text//_/__}"
 fi
 dir=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/sudo-answer
 umask 077

@@ -189,3 +189,5 @@ All notable changes to this repo are listed here. The format follows
   Raw ones could erase the command and draw a harmless one in its place. It also
   says when a long command is cut, and leaves out the prompt text, which the
   caller chooses.
+- The `sudo` password window shows the command it authorizes. It only said
+  "sudo", so any program could ask for root without saying what for.
