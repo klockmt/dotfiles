@@ -200,3 +200,5 @@ All notable changes to this repo are listed here. The format follows
 - `post-install.sh` makes an `sshd` that already runs read the keys-only settings,
   and starts it only after the firewall. It used to accept passwords until the
   next boot.
+- `post-install.sh` installs klock-harness 0.1.0 instead of whatever version npm
+  has as the latest.
