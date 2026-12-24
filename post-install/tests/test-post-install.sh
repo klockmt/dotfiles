@@ -579,6 +579,7 @@ check "sudo-answer: control characters show as text, so no command hides behind 
     1 "$(grep -cF "asking -A sh -c \$'touch /root/x #\\r\\E[2Kcommand: pacman -Syu \\342\\200\\256'" <<<"$shown")"
 check "sudo-answer: only plain text reaches the terminal" "" "$(LC_ALL=C tr -d '\n -~' <<<"$shown")"
 check_grep "sudo-answer: the caller's prompt text is not shown" 'harmless' "$shown" absent
+check_grep "sudo-answer: says how long the password counts" '^Without sudo -k, other sudo calls ' "$shown"
 check_grep "sudo-answer: a long command is cut and says so" '\.\.\. \(cut: [0-9]{4} characters in all\)$' "$(answer_shows "$(printf 'x%.0s' {1..3000})")"
 # With a display, the window names the command too. This zenity prints its arguments, one per line.
 printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "$WINDOW"\necho typed\n' > "$rt/zenity"; chmod +x "$rt/zenity"
@@ -587,6 +588,7 @@ window=$(DISPLAY=:fake PATH="$rt:$PATH" WINDOW="$rt/window" ASKPASS_BIN="$bin/as
 check "askpass window: what is typed reaches sudo" typed "$window"
 check "askpass window: the typed password is hidden" 1 "$(grep -cx -- '--hide-text' "$rt/window")"
 check "askpass window: shows the command, escaped for zenity" 1 "$(grep -cF -- "asking -A touch /root/a__b \$'c\\\\rd'" "$rt/window")"
+check_grep "askpass window: says how long the password counts" 'Without sudo -k, other sudo calls ' "$(cat "$rt/window")"
 check "sudo-answer fails when nothing is waiting" 1 "$(XDG_RUNTIME_DIR="$rt" "$bin/sudo-answer" </dev/null >/dev/null 2>&1; echo $?)"
 rm -rf "$rt"
 

@@ -191,3 +191,6 @@ All notable changes to this repo are listed here. The format follows
   caller chooses.
 - The `sudo` password window shows the command it authorizes. It only said
   "sudo", so any program could ask for root without saying what for.
+- The password window and `sudo-answer` say how long the password counts: without
+  `sudo -k`, other `sudo` calls from the same terminal or script need none for
+  some minutes. A comment claimed it authorized only the command shown.

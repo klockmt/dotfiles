@@ -3,6 +3,9 @@
 # Without one (SSH) it waits on a private pipe: run sudo-answer in your own terminal and type
 # the password there. It only passes through memory, never through a file.
 
+# How long the password counts: sudo keeps it per terminal or, without one, per parent process.
+validity="Without sudo -k, other sudo calls from the same terminal or script need no password for some minutes."
+
 # asking_command: the command line of the sudo that asks. In the C locale, %q turns control characters and
 # non-ASCII bytes into visible escapes: raw ones could erase the command on the screen and show another.
 asking_command() {
@@ -18,7 +21,7 @@ if [[ -n ${WAYLAND_DISPLAY:-}${DISPLAY:-} ]]; then
     # mark, so both are doubled to show the command as it is.
     text=$(asking_command | fold -w 100)
     text=${text//\\/\\\\}
-    exec zenity --entry --hide-text --title="sudo" --text="${text//_/__}"
+    exec zenity --entry --hide-text --title="sudo" --text="${text//_/__}\n\n$validity"
 fi
 dir=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/sudo-answer
 umask 077
@@ -28,7 +31,7 @@ info=$dir/$$.info
 trap 'rm -f "$fifo" "$info"' EXIT
 trap 'exit 1' INT TERM HUP
 # Without sudo's own prompt: the caller chooses that text, so it could pass for a command.
-printf 'command: %s\n' "$(asking_command)" > "$info"
+printf 'command: %s\n%s\n' "$(asking_command)" "$validity" > "$info"
 mkfifo -m 600 "$fifo" || exit 1
 echo "sudo is waiting: run sudo-answer in your terminal" >&2
 IFS= read -r -t "${ASKPASS_TIMEOUT:-300}" password <> "$fifo" || exit 1
