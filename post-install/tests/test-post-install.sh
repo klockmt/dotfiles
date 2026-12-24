@@ -518,6 +518,25 @@ res=$(HOME="$uh" bash -c 'source ./post-install.sh; install_user_files' 2>&1)
 check "askpass step is silent when already in place" "" "$res"
 rm -rf "$uh"
 
+# The CachyOS installer runs as root: only the reviewed file may. curl hands over the tarball in $FAKE_TARBALL.
+ci=$(mktemp -d); mkdir "$ci/bin" "$ci/cachyos-repo"
+printf '#!/bin/sh\necho "installer ran"\n' > "$ci/cachyos-repo/cachyos-repo.sh"; chmod +x "$ci/cachyos-repo/cachyos-repo.sh"
+tar -cJf "$ci/repo.tar.xz" -C "$ci" cachyos-repo
+printf '#!/bin/sh\ncp "$FAKE_TARBALL" "$4"\n' > "$ci/bin/curl"
+printf '#!/bin/sh\ncase $1 in ./cachyos-repo.sh) exec "$1" ;; esac\n' > "$ci/bin/sudo"
+printf '#!/bin/sh\nexit 1\n' > "$ci/bin/grep"   # /etc/pacman.conf of a machine without the CachyOS repos
+chmod +x "$ci"/bin/*
+repos() {   # repos SUM: setup_repos on a fixed machine, with SUM as the pinned one
+    PATH="$ci/bin:$PATH" FAKE_TARBALL="$ci/repo.tar.xz" TMPDIR="$ci" PORTABLE=0 DRY_RUN=0 \
+        bash -c 'source ./post-install.sh; [[ -z $1 ]] || CACHYOS_INSTALLER_SHA256=$1; cleanup_cachyos_leftovers() { :; }; setup_repos' _ "$1" 2>&1
+}
+res=$(repos ""); rc=$?
+check "cachyos: an installer that is not the reviewed one stops the script" 1 "$rc"
+check_grep "cachyos: ... before it runs" 'installer ran' "$res" absent
+check_grep "cachyos: ... and says why" '^ERROR: .* has sha256 [0-9a-f]{64}, expected [0-9a-f]{64}' "$res"
+check_grep "cachyos: the reviewed installer runs" '^installer ran$' "$(repos "$(sha256sum "$ci/repo.tar.xz" | cut -d' ' -f1)")"
+rm -rf "$ci"
+
 # Leftovers of the manual CachyOS installer in $HOME: removed only once [cachyos] is configured.
 lo=$(mktemp -d)
 mkdir -p "$lo/home/cachyos-repo" && touch "$lo/home/cachyos-repo.tar.xz" "$lo/mirrorlist"

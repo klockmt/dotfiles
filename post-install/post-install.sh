@@ -23,6 +23,8 @@ CACHYOS_MIRROR=https://mirror.cachyos.org/repo/x86_64/cachyos
 # shortcut: file names pinned from the official cachyos-repo.sh (2026-12); on a 404, copy the new names from that script.
 CACHYOS_PKGS=(cachyos-keyring-20240331-1-any.pkg.tar.zst cachyos-mirrorlist-27-1-any.pkg.tar.zst)
 CACHYOS_INSTALLER=https://mirror.cachyos.org/cachyos-repo.tar.xz
+# It runs as root and the mirror publishes no signature. This is the file of 2026-11-14, read before it was pinned.
+CACHYOS_INSTALLER_SHA256=5b3ba76080b570d9935e10ace5ef16f43667289b08752b03333a6546f0910020
 CMDLINE_EXTRAS=(nowatchdog amdgpu.ppfeaturemask=0xffffffff)   # watchdog off as on CachyOS; the mask lets LACT tune AMD GPUs
 
 PACKAGES=(
@@ -126,6 +128,14 @@ write_root() {
         put_file "$tmp" "$dest" "$mode"
     fi
     rm -f "$tmp"
+}
+
+# verify_sha256 FILE SUM: stop unless FILE is the one that was reviewed.
+verify_sha256() {
+    if [[ $DRY_RUN == 1 ]]; then printf '+ check that the sha256 of %s is %s\n' "$1" "$2"; return 0; fi
+    local got
+    got=$(sha256sum "$1" | cut -d' ' -f1)
+    [[ $got == "$2" ]] || die "$1 has sha256 $got, expected $2. If its publisher changed it, read the new file before updating the sum in post-install.sh"
 }
 
 # ---- pure helpers (covered by tests/test-post-install.sh) ----
@@ -259,6 +269,7 @@ setup_repos() {
         local dir
         dir=$(mktemp -d)
         run curl -fsSL "$CACHYOS_INSTALLER" -o "$dir/cachyos-repo.tar.xz"
+        verify_sha256 "$dir/cachyos-repo.tar.xz" "$CACHYOS_INSTALLER_SHA256"
         run tar -xJf "$dir/cachyos-repo.tar.xz" -C "$dir"
         if [[ $DRY_RUN == 1 ]]; then printf '+ (cd %s/cachyos-repo && sudo ./cachyos-repo.sh)\n' "$dir"
         else (cd "$dir/cachyos-repo" && sudo ./cachyos-repo.sh); fi

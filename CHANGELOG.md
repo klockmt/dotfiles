@@ -194,3 +194,6 @@ All notable changes to this repo are listed here. The format follows
 - The password window and `sudo-answer` say how long the password counts: without
   `sudo -k`, other `sudo` calls from the same terminal or script need none for
   some minutes. A comment claimed it authorized only the command shown.
+- `post-install.sh` runs the CachyOS installer only if it is the reviewed file
+  (pinned SHA-256). It ran as root whatever the mirror sent. When CachyOS updates
+  it, the script stops and says so: read the new one, then update the sum.
