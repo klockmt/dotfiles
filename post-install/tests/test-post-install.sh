@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks post-install.sh: its pure helpers on fixtures, then two full dry runs.
 # Needs no root and no network; the dry runs read the host but change nothing.
+# shellcheck disable=SC2016  # patterns in single quotes match literal $ in the files they check
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -18,6 +19,7 @@ check_grep() {   # check_grep NAME PATTERN TEXT [absent]
     if [[ ${4:-} == absent ]]; then found=$((1 - found)); fi
     if [[ $found == 1 ]]; then echo "ok    $1"; else echo "FAIL  $1"; fail=1; fi
 }
+exit_code_of() { "$@"; echo $?; }
 
 check "cmdline drops loader tokens, adds extras" \
     "root=PARTUUID=x rootflags=subvol=@ rw nowatchdog amdgpu.ppfeaturemask=0xffffffff" \
@@ -195,7 +197,7 @@ check "keybinds: applying twice changes nothing" "$kb" "$(hypr_keybinds files/hy
 
 # OLED theme: pure black everywhere, dark GTK. Files live in files/home/.config and are copied by install_user_files.
 for f in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-3.0/settings.ini gtk-4.0/settings.ini kitty/kitty.conf mako/config wofi/style.css hypr/hyprlock.conf; do
-    check "theme ships $f" 0 "$([[ -f files/home/.config/$f ]]; echo $?)"
+    check "theme ships $f" 0 "$(exit_code_of test -f "files/home/.config/$f")"
 done
 check_grep "gtk4 windows are black" '@define-color window_bg_color #000000;' "$(cat files/home/.config/gtk-4.0/gtk.css)"
 check_grep "gtk3 windows are black" '@define-color window_bg_color #000000;' "$(cat files/home/.config/gtk-3.0/gtk.css)"
@@ -282,7 +284,7 @@ check_grep "palette: gtk accent is blue" '@define-color accent_bg_color #0088ff;
 
 # Waybar: top bar with workspaces + audio (left), clock (centre), CPU temp, RAM, network, battery (right).
 wb=files/home/.config/waybar/config.jsonc
-check "waybar ships config and style" 0 "$([[ -f $wb && -f files/home/.config/waybar/style.css ]]; echo $?)"
+check "waybar ships config and style" "0 0" "$(exit_code_of test -f $wb) $(exit_code_of test -f files/home/.config/waybar/style.css)"
 check_grep "waybar bar sits at the top" '"position": "top"' "$(cat $wb)"
 check_grep "waybar left: workspaces" '"modules-left": \[[^]]*"hyprland/workspaces"' "$(cat $wb)"
 check_grep "waybar left: audio module" '"modules-left": \[[^]]*"custom/audio"' "$(cat $wb)"
@@ -313,7 +315,7 @@ check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd F
 check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar centre clock is white" '#clock \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
 check_grep "waybar audio module runs the audio script" '"exec": "\$HOME/.local/bin/waybar-audio"' "$(cat $wb)"
-check "waybar audio script is executable" 0 "$([[ -x files/home/.local/bin/waybar-audio ]]; echo $?)"
+check "waybar audio script is executable" 0 "$(exit_code_of test -x files/home/.local/bin/waybar-audio)"
 # Floating look: the bar is transparent and each group is a rounded pill.
 check_grep "waybar bar floats with margins" '"margin-left": 12' "$(cat $wb)"
 check_grep "waybar bar window is transparent" 'window#waybar \{ *background-color: transparent;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
@@ -396,7 +398,7 @@ check "power border: Gaming-mode is white with the last fifth red" "$(fifth ff33
 check "power border: throughput-performance looks like Gaming-mode" "$(fifth ff3333ff)" "$(border throughput-performance)"
 check "power border: Kernel-comp is white with the last fifth dark grey" "$(fifth 404040ff)" "$(border Kernel-comp)"
 check "power border: Balanced, unknown and no profile keep the normal border" "nil nil nil nil" \
-    "$(echo "$(border Balanced)" "$(border balanced)" "$(border other)" "$(border '')")"
+    "$(border Balanced) $(border balanced) $(border other) $(border '')"
 
 # The whole listener against fakes. `after N` waits until N borders were set, so each fake speaks in turn.
 pf=$(mktemp -d); mkdir -p "$pf/bin" "$pf/hypr/inst"; touch "$pf/evals"
@@ -503,16 +505,16 @@ done
 
 th=$(mktemp -d)
 HOME="$th" bash -c 'source ./post-install.sh; install_user_files' >/dev/null 2>&1
-check "theme files copied into a fresh home" 0 "$(test -f "$th/.config/gtk-4.0/gtk.css" && test -f "$th/.config/hypr/hyprlock.conf"; echo $?)"
+check "theme files copied into a fresh home" "0 0" "$(exit_code_of test -f "$th/.config/gtk-4.0/gtk.css") $(exit_code_of test -f "$th/.config/hypr/hyprlock.conf")"
 rm -rf "$th"
 check "askpass ships in the repo, executable" 0 \
-    "$([[ -x files/home/.local/bin/askpass-zenity ]]; echo $?)"
+    "$(exit_code_of test -x files/home/.local/bin/askpass-zenity)"
 check_grep "askpass runs zenity for the password" '^ *exec zenity --password' "$(cat files/home/.local/bin/askpass-zenity)"
 # install_user_files copies askpass into a fresh $HOME, and does nothing once it matches.
 uh=$(mktemp -d)
 res=$(HOME="$uh" bash -c 'source ./post-install.sh; install_user_files' 2>&1)
 check "askpass copied into a fresh home" 0 "$(cmp -s files/home/.local/bin/askpass-zenity "$uh/.local/bin/askpass-zenity"; echo $?)"
-check "askpass copy keeps the executable bit" 0 "$([[ -x $uh/.local/bin/askpass-zenity ]]; echo $?)"
+check "askpass copy keeps the executable bit" 0 "$(exit_code_of test -x "$uh/.local/bin/askpass-zenity")"
 res=$(HOME="$uh" bash -c 'source ./post-install.sh; install_user_files' 2>&1)
 check "askpass step is silent when already in place" "" "$res"
 rm -rf "$uh"
@@ -666,7 +668,7 @@ check_grep "telegram theme: references to other keys are kept" '^dialogsBg: wind
 check "telegram theme: chat background is a tiled image" 1 "$(python3 -I -c 'import sys,zipfile; print(int("tiled.png" in zipfile.ZipFile(sys.argv[1]).namelist()))' "$tg/out.tdesktop-theme" 2>/dev/null)"
 rm -rf "$tg"
 shipped=files/home/.local/share/telegram-themes/oled-black.tdesktop-theme
-check "telegram theme: shipped theme file exists" 0 "$([[ -f $shipped ]]; echo $?)"
+check "telegram theme: shipped theme file exists" 0 "$(exit_code_of test -f "$shipped")"
 check_grep "telegram theme: shipped theme has the black background" '^windowBg: #000000;' "$(python3 -I -c 'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("colors.tdesktop-theme").decode())' "$shipped" 2>/dev/null)"
 check_grep "telegram theme: shipped theme has no night blue-grey left" '#17212b' "$(python3 -I -c 'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("colors.tdesktop-theme").decode())' "$shipped" 2>/dev/null)" absent
 

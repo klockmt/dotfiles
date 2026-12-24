@@ -8,6 +8,7 @@
 #               (default: detected from the root disk's transport)
 #   POWER_TOOLS=both|tuned-next|ryzen-klock   what sets the power mode (default: asks)
 # Safe to run again: every step checks what is already in place.
+# shellcheck disable=SC2001,SC2016  # the sed edits need regexes and write a literal $HOME into hyprland.lua
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -604,10 +605,10 @@ EOF
 
 setup_keyboard() {
     say "Keyboard: ABNT2 (pt-BR) for the console and X11"
-    local want_vc=br-abnt2
-    if localectl status 2>/dev/null | grep -q "VC Keymap: $want_vc" \
-        && localectl status 2>/dev/null | grep -q "X11 Layout: br" \
-        && localectl status 2>/dev/null | grep -q "X11 Model: pc105"; then
+    local want_vc=br-abnt2 now
+    now=$(localectl status 2>/dev/null || true)
+    if grep -q "VC Keymap: $want_vc" <<<"$now" && grep -q "X11 Layout: br" <<<"$now" \
+        && grep -q "X11 Model: pc105" <<<"$now"; then
         echo "keyboard already set to $want_vc"
         return 0
     fi
