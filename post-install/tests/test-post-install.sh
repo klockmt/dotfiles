@@ -560,9 +560,27 @@ check "ssh askpass: pipe is private" 600 "$(stat -c %a "$rt"/sudo-answer/*.fifo 
 shown=$(printf 'dummy value\n' | XDG_RUNTIME_DIR="$rt" timeout 10 "$bin/sudo-answer" 2>&1)
 wait "$ap"
 check "ssh askpass: the typed line reaches sudo" "dummy value" "$(cat "$rt/got")"
-check_grep "sudo-answer shows what is being authorized" 'test prompt' "$shown"
+check_grep "sudo-answer shows what is being authorized" '^command: .*test-post-install\.sh' "$shown"
 check_grep "sudo-answer does not echo the password" 'dummy value' "$shown" absent
 check "ssh askpass: nothing left behind" "" "$(ls -A "$rt/sudo-answer" 2>/dev/null)"
+# A fake sudo asks for the password; its arguments are what the person reads before typing.
+cat > "$rt/asking" <<'EOF'
+#!/usr/bin/env bash
+"$ASKPASS_BIN" "command: harmless" > /dev/null 2>&1; exit 0
+EOF
+chmod +x "$rt/asking"
+answer_shows() {   # answer_shows ARGS...: what sudo-answer prints when `asking ARGS...` waits
+    env -u WAYLAND_DISPLAY -u DISPLAY ASKPASS_BIN="$bin/askpass-zenity" XDG_RUNTIME_DIR="$rt" ASKPASS_TIMEOUT=20 "$rt/asking" "$@" &
+    for _ in $(seq 50); do compgen -G "$rt/sudo-answer/*.fifo" > /dev/null && break; sleep 0.1; done
+    printf 'dummy value\n' | XDG_RUNTIME_DIR="$rt" timeout 10 "$bin/sudo-answer" 2>&1
+    wait $!
+}
+shown=$(answer_shows -A sh -c $'touch /root/x #\r\e[2Kcommand: pacman -Syu \u202e')
+check "sudo-answer: control characters show as text, so no command hides behind another" \
+    1 "$(grep -cF "asking -A sh -c \$'touch /root/x #\\r\\E[2Kcommand: pacman -Syu \\342\\200\\256'" <<<"$shown")"
+check "sudo-answer: only plain text reaches the terminal" "" "$(LC_ALL=C tr -d '\n -~' <<<"$shown")"
+check_grep "sudo-answer: the caller's prompt text is not shown" 'harmless' "$shown" absent
+check_grep "sudo-answer: a long command is cut and says so" '\.\.\. \(cut: [0-9]{4} characters in all\)$' "$(answer_shows "$(printf 'x%.0s' {1..3000})")"
 check "sudo-answer fails when nothing is waiting" 1 "$(XDG_RUNTIME_DIR="$rt" "$bin/sudo-answer" </dev/null >/dev/null 2>&1; echo $?)"
 rm -rf "$rt"
 

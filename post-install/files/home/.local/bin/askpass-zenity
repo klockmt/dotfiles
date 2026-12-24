@@ -2,6 +2,17 @@
 # sudo askpass, used as SUDO_ASKPASS with sudo -A. With a display it opens a zenity window.
 # Without one (SSH) it waits on a private pipe: run sudo-answer in your own terminal and type
 # the password there. It only passes through memory, never through a file.
+
+# asking_command: the command line of the sudo that asks. In the C locale, %q turns control characters and
+# non-ASCII bytes into visible escapes: raw ones could erase the command on the screen and show another.
+asking_command() {
+    local LC_ALL=C max=1500 args text
+    mapfile -d '' -t args < "/proc/$PPID/cmdline"
+    text=$(printf '%q ' "${args[@]}")
+    if ((${#text} > max)); then text="${text:0:max}... (cut: ${#text} characters in all)"; fi
+    printf '%s\n' "$text"
+}
+
 if [[ -n ${WAYLAND_DISPLAY:-}${DISPLAY:-} ]]; then
     exec zenity --password --title="sudo"
 fi
@@ -12,7 +23,8 @@ fifo=$dir/$$.fifo
 info=$dir/$$.info
 trap 'rm -f "$fifo" "$info"' EXIT
 trap 'exit 1' INT TERM HUP
-{ printf 'prompt:  %s\n' "${1:-sudo}"; printf 'command: '; tr '\0' ' ' < "/proc/$PPID/cmdline"; echo; } > "$info"
+# Without sudo's own prompt: the caller chooses that text, so it could pass for a command.
+printf 'command: %s\n' "$(asking_command)" > "$info"
 mkfifo -m 600 "$fifo" || exit 1
 echo "sudo is waiting: run sudo-answer in your terminal" >&2
 IFS= read -r -t "${ASKPASS_TIMEOUT:-300}" password <> "$fifo" || exit 1

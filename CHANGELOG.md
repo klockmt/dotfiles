@@ -182,3 +182,10 @@ All notable changes to this repo are listed here. The format follows
   `post-install.sh` now builds and installs ryzen-klock from the
   ryzen-77735hs-klock repo (limits, game mode, adaptive iGPU clock) and
   removes the old `99-ryzenadj.rules`, `ryzen-ac.sh` and `ryzen-bat.sh`.
+
+### Security
+
+- `sudo-answer` shows control characters in the waiting command as plain text.
+  Raw ones could erase the command and draw a harmless one in its place. It also
+  says when a long command is cut, and leaves out the prompt text, which the
+  caller chooses.
