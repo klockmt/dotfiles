@@ -634,13 +634,15 @@ setup_remote_access() {
     put_file "$HERE/files/etc/ssh/sshd_config.d/10-remote-access.conf" /etc/ssh/sshd_config.d/10-remote-access.conf 644
     put_file "$HERE/files/etc/systemd/logind.conf.d/50-lid-ignore.conf" /etc/systemd/logind.conf.d/50-lid-ignore.conf 644
     sudo_run systemctl reload systemd-logind || warn "logind did not reload; the lid setting applies after a reboot"
-    sudo_run systemctl enable --now sshd
     # SSH is reachable only through Tailscale: closed on the LAN zone, the tailnet interface is trusted.
     sudo_run systemctl enable --now tailscaled
     sudo_run systemctl enable --now firewalld
     sudo_run firewall-cmd --permanent --zone=public --remove-service=ssh
     sudo_run firewall-cmd --permanent --zone=trusted --add-interface=tailscale0
     sudo_run firewall-cmd --reload
+    # Last, behind the firewall. An sshd that already runs has to read the keys-only config; enable --now would not make it.
+    sudo_run systemctl enable sshd
+    sudo_run systemctl reload-or-restart sshd
 }
 
 enable_units() {

@@ -197,3 +197,6 @@ All notable changes to this repo are listed here. The format follows
 - `post-install.sh` runs the CachyOS installer only if it is the reviewed file
   (pinned SHA-256). It ran as root whatever the mirror sent. When CachyOS updates
   it, the script stops and says so: read the new one, then update the sum.
+- `post-install.sh` makes an `sshd` that already runs read the keys-only settings,
+  and starts it only after the firewall. It used to accept passwords until the
+  next boot.

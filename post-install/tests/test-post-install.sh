@@ -152,7 +152,11 @@ done
 check_grep "lid: udev and systemd read the new files" 'daemon-reload.*udevadm control --reload' "$(tr '\n' ' ' <<<"$lu_glue")"
 
 ra=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_remote_access' 2>&1)
-check_grep "remote access: sshd is enabled and started" 'systemctl enable --now sshd' "$ra"
+check_grep "remote access: sshd starts at boot" 'systemctl enable sshd' "$ra"
+# enable --now leaves a running sshd alone, and it would go on accepting passwords until the next boot.
+check_grep "remote access: a running sshd reads the keys-only config" 'systemctl reload-or-restart sshd' "$ra"
+check "remote access: the firewall is up before sshd" "--reload sshd" \
+    "$(grep -oE 'firewall-cmd --reload|reload-or-restart sshd' <<<"$ra" | cut -d' ' -f2 | xargs)"
 check_grep "remote access: tailscaled is enabled and started" 'systemctl enable --now tailscaled' "$ra"
 check_grep "remote access: firewall is on" 'systemctl enable --now firewalld' "$ra"
 check_grep "remote access: ssh is closed to the local network" 'firewall-cmd --permanent --zone=public --remove-service=ssh' "$ra"
