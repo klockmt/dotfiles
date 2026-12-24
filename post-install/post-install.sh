@@ -8,6 +8,7 @@
 #               (default: detected from the root disk's transport)
 #   POWER_TOOLS=both|tuned-next|ryzen-klock   what sets the power mode (default: asks)
 # Safe to run again: every step checks what is already in place.
+# shellcheck disable=SC2001,SC2016  # the sed edits need regexes and write a literal $HOME into hyprland.lua
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -22,6 +23,8 @@ CACHYOS_MIRROR=https://mirror.cachyos.org/repo/x86_64/cachyos
 # shortcut: file names pinned from the official cachyos-repo.sh (2026-12); on a 404, copy the new names from that script.
 CACHYOS_PKGS=(cachyos-keyring-20240331-1-any.pkg.tar.zst cachyos-mirrorlist-27-1-any.pkg.tar.zst)
 CACHYOS_INSTALLER=https://mirror.cachyos.org/cachyos-repo.tar.xz
+# It runs as root and the mirror publishes no signature. This is the file of 2026-11-14, read before it was pinned.
+CACHYOS_INSTALLER_SHA256=5b3ba76080b570d9935e10ace5ef16f43667289b08752b03333a6546f0910020
 CMDLINE_EXTRAS=(nowatchdog amdgpu.ppfeaturemask=0xffffffff)   # watchdog off as on CachyOS; the mask lets LACT tune AMD GPUs
 
 PACKAGES=(
@@ -125,6 +128,14 @@ write_root() {
         put_file "$tmp" "$dest" "$mode"
     fi
     rm -f "$tmp"
+}
+
+# verify_sha256 FILE SUM: stop unless FILE is the one that was reviewed.
+verify_sha256() {
+    if [[ $DRY_RUN == 1 ]]; then printf '+ check that the sha256 of %s is %s\n' "$1" "$2"; return 0; fi
+    local got
+    got=$(sha256sum "$1" | cut -d' ' -f1)
+    [[ $got == "$2" ]] || die "$1 has sha256 $got, expected $2. If its publisher changed it, read the new file before updating the sum in post-install.sh"
 }
 
 # ---- pure helpers (covered by tests/test-post-install.sh) ----
@@ -258,6 +269,7 @@ setup_repos() {
         local dir
         dir=$(mktemp -d)
         run curl -fsSL "$CACHYOS_INSTALLER" -o "$dir/cachyos-repo.tar.xz"
+        verify_sha256 "$dir/cachyos-repo.tar.xz" "$CACHYOS_INSTALLER_SHA256"
         run tar -xJf "$dir/cachyos-repo.tar.xz" -C "$dir"
         if [[ $DRY_RUN == 1 ]]; then printf '+ (cd %s/cachyos-repo && sudo ./cachyos-repo.sh)\n' "$dir"
         else (cd "$dir/cachyos-repo" && sudo ./cachyos-repo.sh); fi
@@ -604,10 +616,10 @@ EOF
 
 setup_keyboard() {
     say "Keyboard: ABNT2 (pt-BR) for the console and X11"
-    local want_vc=br-abnt2
-    if localectl status 2>/dev/null | grep -q "VC Keymap: $want_vc" \
-        && localectl status 2>/dev/null | grep -q "X11 Layout: br" \
-        && localectl status 2>/dev/null | grep -q "X11 Model: pc105"; then
+    local want_vc=br-abnt2 now
+    now=$(localectl status 2>/dev/null || true)
+    if grep -q "VC Keymap: $want_vc" <<<"$now" && grep -q "X11 Layout: br" <<<"$now" \
+        && grep -q "X11 Model: pc105" <<<"$now"; then
         echo "keyboard already set to $want_vc"
         return 0
     fi
@@ -622,13 +634,15 @@ setup_remote_access() {
     put_file "$HERE/files/etc/ssh/sshd_config.d/10-remote-access.conf" /etc/ssh/sshd_config.d/10-remote-access.conf 644
     put_file "$HERE/files/etc/systemd/logind.conf.d/50-lid-ignore.conf" /etc/systemd/logind.conf.d/50-lid-ignore.conf 644
     sudo_run systemctl reload systemd-logind || warn "logind did not reload; the lid setting applies after a reboot"
-    sudo_run systemctl enable --now sshd
     # SSH is reachable only through Tailscale: closed on the LAN zone, the tailnet interface is trusted.
     sudo_run systemctl enable --now tailscaled
     sudo_run systemctl enable --now firewalld
     sudo_run firewall-cmd --permanent --zone=public --remove-service=ssh
     sudo_run firewall-cmd --permanent --zone=trusted --add-interface=tailscale0
     sudo_run firewall-cmd --reload
+    # Last, behind the firewall. An sshd that already runs has to read the keys-only config; enable --now would not make it.
+    sudo_run systemctl enable sshd
+    sudo_run systemctl reload-or-restart sshd
 }
 
 enable_units() {

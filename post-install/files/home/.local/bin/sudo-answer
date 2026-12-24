@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # sudo-answer: type the sudo password for a command that is waiting without a display (SSH).
-# Check the command it shows before typing: the password authorizes exactly that one.
+# Check the command it shows before typing. The password authorizes only that one if its sudo has -k; without it,
+# sudo asks for no password again for some minutes in the same terminal or script.
 dir=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/sudo-answer
 for fifo in "$dir"/*.fifo; do
     pid=${fifo##*/}

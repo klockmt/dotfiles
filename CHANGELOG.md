@@ -182,3 +182,23 @@ All notable changes to this repo are listed here. The format follows
   `post-install.sh` now builds and installs ryzen-klock from the
   ryzen-77735hs-klock repo (limits, game mode, adaptive iGPU clock) and
   removes the old `99-ryzenadj.rules`, `ryzen-ac.sh` and `ryzen-bat.sh`.
+
+### Security
+
+- `sudo-answer` shows control characters in the waiting command as plain text.
+  Raw ones could erase the command and draw a harmless one in its place. It also
+  says when a long command is cut, and leaves out the prompt text, which the
+  caller chooses.
+- The `sudo` password window shows the command it authorizes. It only said
+  "sudo", so any program could ask for root without saying what for.
+- The password window and `sudo-answer` say how long the password counts: without
+  `sudo -k`, other `sudo` calls from the same terminal or script need none for
+  some minutes. A comment claimed it authorized only the command shown.
+- `post-install.sh` runs the CachyOS installer only if it is the reviewed file
+  (pinned SHA-256). It ran as root whatever the mirror sent. When CachyOS updates
+  it, the script stops and says so: read the new one, then update the sum.
+- `post-install.sh` makes an `sshd` that already runs read the keys-only settings,
+  and starts it only after the firewall. It used to accept passwords until the
+  next boot.
+- `post-install.sh` installs klock-harness 0.1.0 instead of whatever version npm
+  has as the latest.

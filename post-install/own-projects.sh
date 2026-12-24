@@ -3,6 +3,7 @@
 # post-install.sh sources this file; run, sudo_run, say, warn and die come from there.
 
 OWN_PROJECTS=https://github.com/klockmt
+KLOCK_HARNESS_VERSION=0.1.0   # npm never replaces a published version, so this one cannot change; bump it on a release
 
 # choose_power_tools: sets POWER_TOOLS to both, tuned-next or ryzen-klock. Asks, unless the variable is already
 # set or nobody can answer. ryzen-klock only knows the Ryzen 7 7735HS, so other machines get tuned-next.
@@ -83,5 +84,5 @@ setup_harness() {
     local options=(--yes --tools --tailscale)
     if [[ -f $rules ]]; then options+=(--agents "$rules")
     else echo "no rules file at $rules: the installer uses its example; set KLOCK_HARNESS_AGENTS and run again"; fi
-    run npx --yes klock-harness@latest "${options[@]}" || warn "klock-harness failed: see the output above"
+    run npx --yes "klock-harness@$KLOCK_HARNESS_VERSION" "${options[@]}" || warn "klock-harness failed: see the output above"
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks post-install.sh: its pure helpers on fixtures, then two full dry runs.
 # Needs no root and no network; the dry runs read the host but change nothing.
+# shellcheck disable=SC2016  # patterns in single quotes match literal $ in the files they check
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -18,6 +19,7 @@ check_grep() {   # check_grep NAME PATTERN TEXT [absent]
     if [[ ${4:-} == absent ]]; then found=$((1 - found)); fi
     if [[ $found == 1 ]]; then echo "ok    $1"; else echo "FAIL  $1"; fail=1; fi
 }
+exit_code_of() { "$@"; echo $?; }
 
 check "cmdline drops loader tokens, adds extras" \
     "root=PARTUUID=x rootflags=subvol=@ rw nowatchdog amdgpu.ppfeaturemask=0xffffffff" \
@@ -150,7 +152,11 @@ done
 check_grep "lid: udev and systemd read the new files" 'daemon-reload.*udevadm control --reload' "$(tr '\n' ' ' <<<"$lu_glue")"
 
 ra=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_remote_access' 2>&1)
-check_grep "remote access: sshd is enabled and started" 'systemctl enable --now sshd' "$ra"
+check_grep "remote access: sshd starts at boot" 'systemctl enable sshd' "$ra"
+# enable --now leaves a running sshd alone, and it would go on accepting passwords until the next boot.
+check_grep "remote access: a running sshd reads the keys-only config" 'systemctl reload-or-restart sshd' "$ra"
+check "remote access: the firewall is up before sshd" "--reload sshd" \
+    "$(grep -oE 'firewall-cmd --reload|reload-or-restart sshd' <<<"$ra" | cut -d' ' -f2 | xargs)"
 check_grep "remote access: tailscaled is enabled and started" 'systemctl enable --now tailscaled' "$ra"
 check_grep "remote access: firewall is on" 'systemctl enable --now firewalld' "$ra"
 check_grep "remote access: ssh is closed to the local network" 'firewall-cmd --permanent --zone=public --remove-service=ssh' "$ra"
@@ -195,7 +201,7 @@ check "keybinds: applying twice changes nothing" "$kb" "$(hypr_keybinds files/hy
 
 # OLED theme: pure black everywhere, dark GTK. Files live in files/home/.config and are copied by install_user_files.
 for f in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-3.0/settings.ini gtk-4.0/settings.ini kitty/kitty.conf mako/config wofi/style.css hypr/hyprlock.conf; do
-    check "theme ships $f" 0 "$([[ -f files/home/.config/$f ]]; echo $?)"
+    check "theme ships $f" 0 "$(exit_code_of test -f "files/home/.config/$f")"
 done
 check_grep "gtk4 windows are black" '@define-color window_bg_color #000000;' "$(cat files/home/.config/gtk-4.0/gtk.css)"
 check_grep "gtk3 windows are black" '@define-color window_bg_color #000000;' "$(cat files/home/.config/gtk-3.0/gtk.css)"
@@ -282,7 +288,7 @@ check_grep "palette: gtk accent is blue" '@define-color accent_bg_color #0088ff;
 
 # Waybar: top bar with workspaces + audio (left), clock (centre), CPU temp, RAM, network, battery (right).
 wb=files/home/.config/waybar/config.jsonc
-check "waybar ships config and style" 0 "$([[ -f $wb && -f files/home/.config/waybar/style.css ]]; echo $?)"
+check "waybar ships config and style" "0 0" "$(exit_code_of test -f $wb) $(exit_code_of test -f files/home/.config/waybar/style.css)"
 check_grep "waybar bar sits at the top" '"position": "top"' "$(cat $wb)"
 check_grep "waybar left: workspaces" '"modules-left": \[[^]]*"hyprland/workspaces"' "$(cat $wb)"
 check_grep "waybar left: audio module" '"modules-left": \[[^]]*"custom/audio"' "$(cat $wb)"
@@ -313,7 +319,7 @@ check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd F
 check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar centre clock is white" '#clock \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
 check_grep "waybar audio module runs the audio script" '"exec": "\$HOME/.local/bin/waybar-audio"' "$(cat $wb)"
-check "waybar audio script is executable" 0 "$([[ -x files/home/.local/bin/waybar-audio ]]; echo $?)"
+check "waybar audio script is executable" 0 "$(exit_code_of test -x files/home/.local/bin/waybar-audio)"
 # Floating look: the bar is transparent and each group is a rounded pill.
 check_grep "waybar bar floats with margins" '"margin-left": 12' "$(cat $wb)"
 check_grep "waybar bar window is transparent" 'window#waybar \{ *background-color: transparent;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
@@ -396,7 +402,7 @@ check "power border: Gaming-mode is white with the last fifth red" "$(fifth ff33
 check "power border: throughput-performance looks like Gaming-mode" "$(fifth ff3333ff)" "$(border throughput-performance)"
 check "power border: Kernel-comp is white with the last fifth dark grey" "$(fifth 404040ff)" "$(border Kernel-comp)"
 check "power border: Balanced, unknown and no profile keep the normal border" "nil nil nil nil" \
-    "$(echo "$(border Balanced)" "$(border balanced)" "$(border other)" "$(border '')")"
+    "$(border Balanced) $(border balanced) $(border other) $(border '')"
 
 # The whole listener against fakes. `after N` waits until N borders were set, so each fake speaks in turn.
 pf=$(mktemp -d); mkdir -p "$pf/bin" "$pf/hypr/inst"; touch "$pf/evals"
@@ -503,19 +509,37 @@ done
 
 th=$(mktemp -d)
 HOME="$th" bash -c 'source ./post-install.sh; install_user_files' >/dev/null 2>&1
-check "theme files copied into a fresh home" 0 "$(test -f "$th/.config/gtk-4.0/gtk.css" && test -f "$th/.config/hypr/hyprlock.conf"; echo $?)"
+check "theme files copied into a fresh home" "0 0" "$(exit_code_of test -f "$th/.config/gtk-4.0/gtk.css") $(exit_code_of test -f "$th/.config/hypr/hyprlock.conf")"
 rm -rf "$th"
 check "askpass ships in the repo, executable" 0 \
-    "$([[ -x files/home/.local/bin/askpass-zenity ]]; echo $?)"
-check_grep "askpass runs zenity for the password" '^ *exec zenity --password' "$(cat files/home/.local/bin/askpass-zenity)"
+    "$(exit_code_of test -x files/home/.local/bin/askpass-zenity)"
 # install_user_files copies askpass into a fresh $HOME, and does nothing once it matches.
 uh=$(mktemp -d)
 res=$(HOME="$uh" bash -c 'source ./post-install.sh; install_user_files' 2>&1)
 check "askpass copied into a fresh home" 0 "$(cmp -s files/home/.local/bin/askpass-zenity "$uh/.local/bin/askpass-zenity"; echo $?)"
-check "askpass copy keeps the executable bit" 0 "$([[ -x $uh/.local/bin/askpass-zenity ]]; echo $?)"
+check "askpass copy keeps the executable bit" 0 "$(exit_code_of test -x "$uh/.local/bin/askpass-zenity")"
 res=$(HOME="$uh" bash -c 'source ./post-install.sh; install_user_files' 2>&1)
 check "askpass step is silent when already in place" "" "$res"
 rm -rf "$uh"
+
+# The CachyOS installer runs as root: only the reviewed file may. curl hands over the tarball in $FAKE_TARBALL.
+ci=$(mktemp -d); mkdir "$ci/bin" "$ci/cachyos-repo"
+printf '#!/bin/sh\necho "installer ran"\n' > "$ci/cachyos-repo/cachyos-repo.sh"; chmod +x "$ci/cachyos-repo/cachyos-repo.sh"
+tar -cJf "$ci/repo.tar.xz" -C "$ci" cachyos-repo
+printf '#!/bin/sh\ncp "$FAKE_TARBALL" "$4"\n' > "$ci/bin/curl"
+printf '#!/bin/sh\ncase $1 in ./cachyos-repo.sh) exec "$1" ;; esac\n' > "$ci/bin/sudo"
+printf '#!/bin/sh\nexit 1\n' > "$ci/bin/grep"   # /etc/pacman.conf of a machine without the CachyOS repos
+chmod +x "$ci"/bin/*
+repos() {   # repos SUM: setup_repos on a fixed machine, with SUM as the pinned one
+    PATH="$ci/bin:$PATH" FAKE_TARBALL="$ci/repo.tar.xz" TMPDIR="$ci" PORTABLE=0 DRY_RUN=0 \
+        bash -c 'source ./post-install.sh; [[ -z $1 ]] || CACHYOS_INSTALLER_SHA256=$1; cleanup_cachyos_leftovers() { :; }; setup_repos' _ "$1" 2>&1
+}
+res=$(repos ""); rc=$?
+check "cachyos: an installer that is not the reviewed one stops the script" 1 "$rc"
+check_grep "cachyos: ... before it runs" 'installer ran' "$res" absent
+check_grep "cachyos: ... and says why" '^ERROR: .* has sha256 [0-9a-f]{64}, expected [0-9a-f]{64}' "$res"
+check_grep "cachyos: the reviewed installer runs" '^installer ran$' "$(repos "$(sha256sum "$ci/repo.tar.xz" | cut -d' ' -f1)")"
+rm -rf "$ci"
 
 # Leftovers of the manual CachyOS installer in $HOME: removed only once [cachyos] is configured.
 lo=$(mktemp -d)
@@ -558,9 +582,36 @@ check "ssh askpass: pipe is private" 600 "$(stat -c %a "$rt"/sudo-answer/*.fifo 
 shown=$(printf 'dummy value\n' | XDG_RUNTIME_DIR="$rt" timeout 10 "$bin/sudo-answer" 2>&1)
 wait "$ap"
 check "ssh askpass: the typed line reaches sudo" "dummy value" "$(cat "$rt/got")"
-check_grep "sudo-answer shows what is being authorized" 'test prompt' "$shown"
+check_grep "sudo-answer shows what is being authorized" '^command: .*test-post-install\.sh' "$shown"
 check_grep "sudo-answer does not echo the password" 'dummy value' "$shown" absent
 check "ssh askpass: nothing left behind" "" "$(ls -A "$rt/sudo-answer" 2>/dev/null)"
+# A fake sudo asks for the password; its arguments are what the person reads before typing.
+cat > "$rt/asking" <<'EOF'
+#!/usr/bin/env bash
+"$ASKPASS_BIN" "command: harmless" > /dev/null 2>&1; exit 0
+EOF
+chmod +x "$rt/asking"
+answer_shows() {   # answer_shows ARGS...: what sudo-answer prints when `asking ARGS...` waits
+    env -u WAYLAND_DISPLAY -u DISPLAY ASKPASS_BIN="$bin/askpass-zenity" XDG_RUNTIME_DIR="$rt" ASKPASS_TIMEOUT=20 "$rt/asking" "$@" &
+    for _ in $(seq 50); do compgen -G "$rt/sudo-answer/*.fifo" > /dev/null && break; sleep 0.1; done
+    printf 'dummy value\n' | XDG_RUNTIME_DIR="$rt" timeout 10 "$bin/sudo-answer" 2>&1
+    wait $!
+}
+shown=$(answer_shows -A sh -c $'touch /root/x #\r\e[2Kcommand: pacman -Syu \u202e')
+check "sudo-answer: control characters show as text, so no command hides behind another" \
+    1 "$(grep -cF "asking -A sh -c \$'touch /root/x #\\r\\E[2Kcommand: pacman -Syu \\342\\200\\256'" <<<"$shown")"
+check "sudo-answer: only plain text reaches the terminal" "" "$(LC_ALL=C tr -d '\n -~' <<<"$shown")"
+check_grep "sudo-answer: the caller's prompt text is not shown" 'harmless' "$shown" absent
+check_grep "sudo-answer: says how long the password counts" '^Without sudo -k, other sudo calls ' "$shown"
+check_grep "sudo-answer: a long command is cut and says so" '\.\.\. \(cut: [0-9]{4} characters in all\)$' "$(answer_shows "$(printf 'x%.0s' {1..3000})")"
+# With a display, the window names the command too. This zenity prints its arguments, one per line.
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "$WINDOW"\necho typed\n' > "$rt/zenity"; chmod +x "$rt/zenity"
+printf '#!/usr/bin/env bash\n"$ASKPASS_BIN"; exit 0\n' > "$rt/asking"
+window=$(DISPLAY=:fake PATH="$rt:$PATH" WINDOW="$rt/window" ASKPASS_BIN="$bin/askpass-zenity" "$rt/asking" -A touch /root/a_b $'c\rd')
+check "askpass window: what is typed reaches sudo" typed "$window"
+check "askpass window: the typed password is hidden" 1 "$(grep -cx -- '--hide-text' "$rt/window")"
+check "askpass window: shows the command, escaped for zenity" 1 "$(grep -cF -- "asking -A touch /root/a__b \$'c\\\\rd'" "$rt/window")"
+check_grep "askpass window: says how long the password counts" 'Without sudo -k, other sudo calls ' "$(cat "$rt/window")"
 check "sudo-answer fails when nothing is waiting" 1 "$(XDG_RUNTIME_DIR="$rt" "$bin/sudo-answer" </dev/null >/dev/null 2>&1; echo $?)"
 rm -rf "$rt"
 
@@ -624,7 +675,7 @@ fi
 check_grep "power tools: a dry run on a fresh machine shows the ryzen-klock install" '^\+ .*/ryzen-77735hs-klock/scripts/install$' "$fresh"
 check_grep "power tools: a dry run on a fresh machine reports nothing missing" '^WARN' "$fresh" absent
 harness() { DRY_RUN=1 HOME=$op/home KLOCK_HARNESS_AGENTS=$1 bash -c 'source ./post-install.sh; setup_harness' 2>&1; }
-check_grep "harness: installs the npm package with its tools" '^\+ npx --yes klock-harness@latest --yes --tools --tailscale$' "$(harness '')"
+check_grep "harness: installs a fixed version of the npm package, with its tools" '^\+ npx --yes klock-harness@[0-9]+\.[0-9]+\.[0-9]+ --yes --tools --tailscale$' "$(harness '')"
 check_grep "harness: says how to use your own rules" 'set KLOCK_HARNESS_AGENTS and run again' "$(harness '')"
 touch "$op/rules.md"
 check_grep "harness: uses the rules file it is given" "^\+ npx .* --agents $op/rules\.md\$" "$(harness "$op/rules.md")"
@@ -666,7 +717,7 @@ check_grep "telegram theme: references to other keys are kept" '^dialogsBg: wind
 check "telegram theme: chat background is a tiled image" 1 "$(python3 -I -c 'import sys,zipfile; print(int("tiled.png" in zipfile.ZipFile(sys.argv[1]).namelist()))' "$tg/out.tdesktop-theme" 2>/dev/null)"
 rm -rf "$tg"
 shipped=files/home/.local/share/telegram-themes/oled-black.tdesktop-theme
-check "telegram theme: shipped theme file exists" 0 "$([[ -f $shipped ]]; echo $?)"
+check "telegram theme: shipped theme file exists" 0 "$(exit_code_of test -f "$shipped")"
 check_grep "telegram theme: shipped theme has the black background" '^windowBg: #000000;' "$(python3 -I -c 'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("colors.tdesktop-theme").decode())' "$shipped" 2>/dev/null)"
 check_grep "telegram theme: shipped theme has no night blue-grey left" '#17212b' "$(python3 -I -c 'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("colors.tdesktop-theme").decode())' "$shipped" 2>/dev/null)" absent
 
