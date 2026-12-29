@@ -3,7 +3,7 @@
 # post-install.sh sources this file; run, sudo_run, say, warn and die come from there.
 
 OWN_PROJECTS=https://github.com/klockmt
-KLOCK_HARNESS_VERSION=0.1.0   # npm never replaces a published version, so this one cannot change; bump it on a release
+KLOCK_HARNESS_VERSION=0.2.0   # npm never replaces a published version, so this one cannot change; bump it on a release
 
 # choose_power_tools: sets POWER_TOOLS to both, tuned-next or ryzen-klock. Asks, unless the variable is already
 # set or nobody can answer. ryzen-klock only knows the Ryzen 7 7735HS, so other machines get tuned-next.
@@ -76,7 +76,7 @@ remove_legacy_ryzenadj() {
     done
 }
 
-# setup_harness: the AI setup (rules, skills, hooks, plugins, tools) comes from the klock-harness npm package.
+# setup_harness: the AI setup (rules, skills, plugins, tools) comes from the klock-harness npm package.
 # Your own rules file: KLOCK_HARNESS_AGENTS, or the usual clone of the private rules repo.
 setup_harness() {
     say "AI setup: klock-harness"

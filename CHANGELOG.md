@@ -19,6 +19,9 @@ All notable changes to this repo are listed here. The format follows
 
 ### Changed
 
+- `post-install.sh` installs klock-harness 0.2.0 instead of 0.1.0. It sets up OpenCode
+  only: Claude Code is still installed, because OpenCode reaches Claude through it, but
+  gets no rules, hooks, plugins or skills.
 - With the lid closed, losing the charger suspends the laptop after 10 minutes instead
   of at once, so a loose plug or a short power cut no longer takes it off the network.
   Closing the lid on battery still suspends at once.

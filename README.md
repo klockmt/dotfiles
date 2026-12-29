@@ -28,7 +28,7 @@ It also installs these projects:
 |---------|--------------|----|
 | [tuned-next](https://github.com/klockmt/tuned-next) | four power profiles for tuned and the power slider | every machine |
 | [ryzen-klock](https://github.com/klockmt/ryzen-77735hs-klock) | watt limits that follow the active tuned profile | Ryzen 7 7735HS only |
-| [klock-harness](https://github.com/klockmt/klock-harness) | AI setup for OpenCode and Claude Code | every machine |
+| [klock-harness](https://github.com/klockmt/klock-harness) | AI setup for OpenCode | every machine |
 
 On a Ryzen 7 7735HS the script asks which of the first two to install: both
 (the default), or one of them. `POWER_TOOLS=both`, `tuned-next` or
