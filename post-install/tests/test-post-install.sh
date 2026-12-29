@@ -636,11 +636,38 @@ check_grep "opencode: a restart leaves the open terminals alone" '^KillMode=proc
 check_grep "opencode: a build killed for lack of memory does not stop the server" '^OOMPolicy=continue$' "$oc_unit"
 check_grep "opencode: it starts with the desktop, whose display the sudo window needs" '^WantedBy=graphical-session\.target$' "$oc_unit"
 check_grep "opencode: playwright-cli finds Chromium" '^Environment=PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/bin/chromium$' "$oc_unit"
+check_grep "opencode: the unit runs the official build" '^ExecStart=%h/\.opencode/bin/opencode serve --service$' "$oc_unit"
+check_grep "opencode: the pacman build, which cannot update itself, is not installed" '^opencode$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
+check "opencode: main installs it before the harness and the services that use it" "install_opencode setup_harness enable_units" \
+    "$(sed -n '/^main()/,/^}/p' post-install.sh | grep -oE 'install_opencode|setup_harness|enable_units' | tr '\n' ' ' | sed 's/ $//')"
+# A fake curl hands over an installer that writes the program where the real one does.
+oc=$(mktemp -d); mkdir "$oc/bin" "$oc/home"
+cat > "$oc/installer" <<'EOF'
+echo "installer ran: $*"
+mkdir -p "$HOME/.opencode/bin"; printf '#!/bin/sh\necho official\n' > "$HOME/.opencode/bin/opencode"; chmod +x "$HOME/.opencode/bin/opencode"
+EOF
+printf '#!/bin/sh\n[ -z "$FAKE_OFFLINE" ] || exit 6\ncp "%s" "$4"\n' "$oc/installer" > "$oc/bin/curl"
+printf '#!/bin/sh\n[ -n "$FAKE_PACMAN_OPENCODE" ]\n' > "$oc/bin/pacman"
+printf '#!/bin/sh\necho "sudo $*"\n' > "$oc/bin/sudo"
+chmod +x "$oc"/bin/*
+opencode_step() { HOME=$oc/home TMPDIR=$oc PATH="$oc/bin:$PATH" DRY_RUN=${1:-0} bash -c 'source ./post-install.sh; install_opencode' 2>&1; }
+check_grep "opencode: a dry run only prints the official installer" '^\+ curl -fsSL https://opencode\.ai/v2/install -o ' "$(opencode_step 1)"
+check "opencode: a dry run writes nothing" "" "$(ls -A "$oc/home")"
+res=$(FAKE_OFFLINE=1 FAKE_PACMAN_OPENCODE=1 opencode_step); rc=$?
+check "opencode: a failed download does not stop the script" 0 "$rc"
+check_grep "opencode: ... it warns" '^WARN: OpenCode was not installed' "$res"
+check_grep "opencode: ... and keeps the pacman build" '^sudo ' "$res" absent
+check_grep "opencode: the installer leaves the shell files alone" '^installer ran: --no-modify-path$' "$(opencode_step)"
+check "opencode: ~/.local/bin has it" official "$("$oc/home/.local/bin/opencode" 2>&1)"
+res=$(FAKE_PACMAN_OPENCODE=1 opencode_step)
+check_grep "opencode: a second run does not install again" 'installer ran' "$res" absent
+check_grep "opencode: the pacman build goes away" '^sudo pacman -R --noconfirm opencode$' "$res"
+rm -rf "$oc"
 
 # Own projects (own-projects.sh): power tools and the AI setup come from their own repos.
 pk=$(printf '%s\n' "${PACKAGES[@]}")
 mainb=$(sed -n '/^main()/,/^}/p' post-install.sh)
-for k in claude-code opencode nodejs npm uv jq chromium rustup docker docker-compose gitleaks tuned tuned-ppd; do
+for k in claude-code nodejs npm uv jq chromium ripgrep rustup docker docker-compose gitleaks tuned tuned-ppd; do
     check_grep "own projects: $k is in PACKAGES" "^$k\$" "$pk"
 done
 check_grep "docker.socket is enabled" '^docker\.socket$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"

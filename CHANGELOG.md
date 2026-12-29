@@ -13,6 +13,12 @@ All notable changes to this repo are listed here. The format follows
   reaches it with no OpenCode window open. For this, user services now keep running
   after a logout (`loginctl enable-linger`).
 
+### Changed
+
+- OpenCode comes from its official installer, in `~/.opencode/bin`, instead of pacman,
+  so `opencode upgrade` and `/update` work. `post-install.sh` removes the pacman
+  package when it finds it. A full system update no longer updates OpenCode.
+
 ## [0.1.1] - 2026-12-28
 
 Adds the MIT license. Nothing changes in the scripts or the configuration.
