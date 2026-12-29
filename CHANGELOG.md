@@ -13,6 +13,12 @@ All notable changes to this repo are listed here. The format follows
   reaches it with no OpenCode window open. For this, user services now keep running
   after a logout (`loginctl enable-linger`).
 
+### Changed
+
+- With the lid closed, losing the charger suspends the laptop after 10 minutes instead
+  of at once, so a loose plug or a short power cut no longer takes it off the network.
+  Closing the lid on battery still suspends at once.
+
 ## [0.1.1] - 2026-12-28
 
 Adds the MIT license. Nothing changes in the scripts or the configuration.

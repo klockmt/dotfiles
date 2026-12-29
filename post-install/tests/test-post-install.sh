@@ -120,31 +120,59 @@ check_grep "lid: on battery, closing it suspends" '^HandleLidSwitch=suspend$' "$
 for k in HandleLidSwitchExternalPower HandleLidSwitchDocked; do
     check_grep "lid: $k is ignored" "^$k=ignore\$" "$lid_conf"
 done
-# lid-unplugged: logind gets no event when the charger changes, so unplugging with the lid closed has its own rule.
+# lid-unplugged: a closed laptop waits 10 minutes for the charger. The fake sleep moves to the next line of
+# $lu/ticks ("<not on ac> <lid closed>", 5 s each) and stops the script after the last one.
 lu=$(mktemp -d)
-cat > "$lu/busctl" <<'EOF'
+cat > "$lu/sleep" <<'EOF'
 #!/bin/sh
-echo "b $LID_CLOSED"
+echo x >> "$LU/passed"
+[ "$(wc -l < "$LU/passed")" -le "$(wc -l < "$LU/ticks")" ] || kill "$PPID"
+EOF
+cat > "$lu/tick" <<'EOF'
+#!/bin/sh
+sed -n "$(wc -l < "$LU/passed")p" "$LU/ticks" | cut -d' ' -f"$1"
 EOF
 cat > "$lu/systemd-ac-power" <<'EOF'
 #!/bin/sh
-exit "$NOT_ON_AC"
+exit "$(tick 1)"
 EOF
-printf '#!/bin/sh\n:\n' > "$lu/sleep"
+cat > "$lu/busctl" <<'EOF'
+#!/bin/sh
+echo "b $(tick 2)"
+EOF
 cat > "$lu/systemctl" <<'EOF'
 #!/bin/sh
-echo "systemctl $*"
+echo "$* at $(wc -l < "$LU/passed")"
 EOF
 chmod +x "$lu"/*
-unplugged() { PATH="$lu:$PATH" LID_CLOSED=$1 NOT_ON_AC=$2 sh files/usr/local/bin/lid-unplugged 2>&1; }
-check "lid: unplugged while closed suspends" "systemctl suspend" "$(unplugged true 1)"
-check "lid: unplugged while open stays on" "" "$(unplugged false 1)"
-check "lid: closed with the charger back stays on" "" "$(unplugged true 0)"
+# unplugged "<not on ac> <lid closed>" TICKS ...: what the script did and at which tick; "released" when it ended.
+unplugged() {
+    local i
+    : > "$lu/passed"
+    : > "$lu/ticks"
+    while (($#)); do
+        for ((i = 0; i < $2; i++)); do echo "$1" >> "$lu/ticks"; done
+        shift 2
+    done
+    { LU=$lu PATH="$lu:$PATH" timeout 20 sh files/usr/local/bin/lid-unplugged && echo "released at $(wc -l < "$lu/passed")"; } 2>/dev/null | xargs
+}
+check "lid: unplugged while closed stays on for 10 minutes" "" "$(unplugged '0 true' 1 '1 true' 120)"
+check "lid: unplugged while closed suspends after 10 minutes" "suspend at 122" "$(unplugged '0 true' 1 '1 true' 121)"
+check "lid: the charger back in time cancels it, and the next time counts from zero" "" \
+    "$(unplugged '0 true' 1 '1 true' 100 '0 true' 1 '1 true' 100)"
+check "lid: closed right after unplugging suspends without the wait" "suspend at 2" "$(unplugged '0 false' 1 '1 true' 1)"
+check "lid: opened during the wait hands the lid back to logind" "released at 12" "$(unplugged '0 true' 1 '1 true' 10 '1 false' 5)"
+check "lid: unplugged while open hands the lid back to logind" "released at 2" "$(unplugged '0 false' 1 '1 false' 5)"
+check "lid: on the charger it keeps watching" "" "$(unplugged '0 true' 50 '0 false' 50)"
 rm -rf "$lu"
 lu_rule=files/etc/udev/rules.d/90-lid-unplugged.rules
 check "lid: the udev rule is valid" 0 "$(udevadm verify "$lu_rule" >/dev/null 2>&1; echo $?)"
 check_grep "lid: a charger change starts the service" 'ENV\{POWER_SUPPLY_TYPE\}=="Mains", RUN\+="/usr/bin/systemctl --no-block start lid-unplugged\.service"' "$(cat "$lu_rule" 2>/dev/null)"
-check_grep "lid: the service runs the script" '^ExecStart=/usr/local/bin/lid-unplugged$' "$(cat files/etc/systemd/system/lid-unplugged.service 2>/dev/null)"
+lu_unit=$(cat files/etc/systemd/system/lid-unplugged.service 2>/dev/null)
+# logind suspends within 1 s of the charger going away: only its lid lock, taken before that, stops it.
+check_grep "lid: the service holds logind's lid switch while the script runs" '^ExecStart=/usr/bin/systemd-inhibit --what=handle-lid-switch .*/usr/local/bin/lid-unplugged$' "$lu_unit"
+check_grep "lid: the service starts at boot, before any charger change" '^WantedBy=multi-user\.target$' "$lu_unit"
+check_grep "lid: the service is enabled" '^lid-unplugged\.service$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
 lu_glue=$(DRY_RUN=1 bash -c 'source ./post-install.sh; put_file() { echo "put $2 $3"; }; install_user_files() { :; }; install_glue' 2>&1)
 for f in '/etc/udev/rules.d/90-lid-unplugged.rules 644' '/etc/systemd/system/lid-unplugged.service 644' '/usr/local/bin/lid-unplugged 755'; do
     check_grep "lid: install_glue installs ${f% *}" "^put $f\$" "$lu_glue"

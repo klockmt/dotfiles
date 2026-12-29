@@ -76,7 +76,7 @@ PACKAGES=(
 )
 SYSTEM_UNITS=(
     snapper-cleanup.timer limine-snapper-sync.service btrfs-scrub.timer btrfs-balance.timer
-    ananicy-cpp.service scx_loader.service tuned.service tuned-ppd.service acpid.service
+    ananicy-cpp.service scx_loader.service tuned.service tuned-ppd.service acpid.service lid-unplugged.service
     lactd.service cachyos-rate-mirrors.timer systemd-oomd.service dmemcg-booster-system.service
     docker.socket
 )
@@ -398,7 +398,7 @@ install_glue() {
     # Lid closed -> power-saver, opened -> previous profile (acpid + tuned-ppd).
     put_file "$HERE/files/etc/acpi/events/lid" /etc/acpi/events/lid 644
     put_file "$HERE/files/usr/local/bin/lid-powersave" /usr/local/bin/lid-powersave 755
-    # Unplugged with the lid already closed -> suspend.
+    # Unplugged with the lid already closed -> suspend after 10 minutes.
     put_file "$HERE/files/usr/local/bin/lid-unplugged" /usr/local/bin/lid-unplugged 755
     put_file "$HERE/files/etc/systemd/system/lid-unplugged.service" /etc/systemd/system/lid-unplugged.service 644
     put_file "$HERE/files/etc/udev/rules.d/90-lid-unplugged.rules" /etc/udev/rules.d/90-lid-unplugged.rules 644
