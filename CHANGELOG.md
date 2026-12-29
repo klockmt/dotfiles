@@ -14,7 +14,8 @@ All notable changes to this repo are listed here. The format follows
   after a logout (`loginctl enable-linger`).
 - The top bar shows the power mode in a circle of its own, on the right: a leaf for
   `Ultra-Saver`, scales for `Balanced`, a bolt for `Gaming-mode` and Tux for
-  `Kernel-comp`. Its border changes colour with the mode, like the focused window's.
+  `Kernel-comp`. Its grey border ends in the colour of the mode, the one on
+  the focused window.
 
 ### Changed
 
