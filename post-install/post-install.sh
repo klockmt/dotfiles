@@ -80,7 +80,7 @@ SYSTEM_UNITS=(
     lactd.service cachyos-rate-mirrors.timer systemd-oomd.service dmemcg-booster-system.service
     docker.socket
 )
-USER_UNITS=(psd.service arch-update.timer dmemcg-booster-user.service gnome-keyring-daemon.socket)
+USER_UNITS=(psd.service arch-update.timer dmemcg-booster-user.service gnome-keyring-daemon.socket opencode.service)
 SNAPPER_SETTINGS=(
     NUMBER_CLEANUP=yes NUMBER_MIN_AGE=1800 NUMBER_LIMIT=50 NUMBER_LIMIT_IMPORTANT=15
     TIMELINE_CREATE=no TIMELINE_CLEANUP=yes TIMELINE_MIN_AGE=1800
@@ -643,6 +643,8 @@ setup_remote_access() {
     # Last, behind the firewall. An sshd that already runs has to read the keys-only config; enable --now would not make it.
     sudo_run systemctl enable sshd
     sudo_run systemctl reload-or-restart sshd
+    # Without it, logging out of the desktop stops the user services, OpenCode's server included.
+    run loginctl enable-linger
 }
 
 enable_units() {
