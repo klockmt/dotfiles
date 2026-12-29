@@ -17,6 +17,8 @@ PORTABLE=${PORTABLE:-auto}
 
 # shellcheck source=own-projects.sh
 source "$HERE/own-projects.sh"
+# shellcheck source=local-llm.sh
+source "$HERE/local-llm.sh"
 
 CACHYOS_KEY=F3B607488DB35A47
 CACHYOS_MIRROR=https://mirror.cachyos.org/repo/x86_64/cachyos
@@ -51,7 +53,7 @@ PACKAGES=(
     claude-code claude-desktop nodejs npm chromium ripgrep
     # containers (docker.socket; the user stays out of the docker group, so docker needs sudo) and Python tools (uv)
     docker docker-compose uv
-    # cargo builds token-eco (klock-harness) and ryzen-klock; their rust-toolchain.toml makes rustup fetch stable
+    # cargo builds token-eco (klock-harness), ryzen-klock, ideactl and lyks; rustup fetches stable for them
     rustup
     # secret scan of git history before a push
     gitleaks
@@ -68,7 +70,7 @@ PACKAGES=(
     # partition editor; it runs as root, and xhost lets root open a window on Wayland.
     # It edits NTFS and FAT only through the tools of each one.
     gparted xorg-xhost ntfsprogs dosfstools mtools
-    # keyring for saved passwords (Chromium browsers, Electron apps, Nautilus); ly's PAM unlocks it at login
+    # keyring for saved passwords (Chromium browsers, Electron apps, Nautilus); the login screen's PAM unlocks it
     gnome-keyring seahorse
     # GTK3 theme that reads the same colours as GTK4 (gtk.css); Qt follows it through QT_QPA_PLATFORMTHEME=gtk3
     adw-gtk-theme
@@ -701,12 +703,15 @@ main() {
     setup_btrfs
     install_glue
     setup_power_tools
+    setup_ideactl
     setup_shell
     install_opencode
     setup_harness
+    setup_local_llm
     setup_hypr
     setup_theme
     setup_keyboard
+    setup_lyks   # after the keyboard: its package rebuilds the initramfs, which holds the layout
     enable_units
     setup_remote_access
     summary

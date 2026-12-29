@@ -718,7 +718,7 @@ for bad in 0 abc 481 -5 08; do
     check "agent-root: rejects $bad minutes" 2 "$(ar start "$bad" >/dev/null; echo $?)"
 done
 check_grep "tmux is in PACKAGES (agent-root)" '^tmux$' "$(printf '%s\n' "${PACKAGES[@]}")"
-check_grep "keyring: gnome-keyring is in PACKAGES (unlocked at login by ly's PAM)" '^gnome-keyring$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "keyring: gnome-keyring is in PACKAGES (unlocked at login by the login screen's PAM)" '^gnome-keyring$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "keyring: seahorse is in PACKAGES (view and edit saved secrets)" '^seahorse$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "keyring: the daemon socket is a user unit" '^gnome-keyring-daemon\.socket$' "$(printf '%s\n' "${USER_UNITS[@]}")"
 
@@ -766,8 +766,8 @@ for k in claude-code nodejs npm uv jq chromium ripgrep rustup docker docker-comp
 done
 check_grep "docker.socket is enabled" '^docker\.socket$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
 check_grep "the user is never put in the docker group (root by another name)" 'usermod.*docker|gpasswd.*docker' "$(cat post-install.sh own-projects.sh)" absent
-check "own projects: main asks first, then installs power tools and harness" "choose_power_tools setup_power_tools setup_harness" \
-    "$(grep -oE 'choose_power_tools|setup_power_tools|setup_harness' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
+check "own projects: main asks first, then installs power tools, ideactl and harness" "choose_power_tools setup_power_tools setup_ideactl setup_harness" \
+    "$(grep -oE 'choose_power_tools|setup_power_tools|setup_ideactl|setup_harness' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
 check "own projects: nothing AI is left in this repo" "" "$(cd ../ && ls -d harness setup tools 2>/dev/null)"
 
 op=$(mktemp -d)
@@ -792,8 +792,10 @@ check "power tools: 'both' on another CPU leaves ryzen-klock out" "tuned-next " 
 check_grep "power tools: ryzen-klock alone on another CPU is an error" '^ERROR: ryzen-klock only runs on a Ryzen 7 7735HS$' "$(power other ryzen-klock cache)"
 check_grep "power tools: an unknown value is an error that names it" "^ERROR: POWER_TOOLS is 'tuned', expected both, tuned-next or ryzen-klock\$" "$(power 7735hs tuned cache)"
 check_grep "power tools: an existing clone is updated" '^\+ git -C .*/cache/tuned-next pull --ff-only$' "$both"
-check_grep "power tools: tuned-next is built from its clone" '^\+ env -C .*/cache/tuned-next makepkg -sif --noconfirm$' "$both"
+check_grep "power tools: tuned-next is built from its clone" '^\+ env -C .*/cache/tuned-next RUSTUP_TOOLCHAIN=stable makepkg -sif --noconfirm$' "$both"
 check_grep "power tools: ryzen-klock gets ryzenadj from the AUR" '^\+ paru -S --needed ryzenadj-git ryzen_smu-dkms-git$' "$both"
+check_grep "power tools: ryzen-klock has ryzen_smu loaded at boot" '^\+ write /etc/modules-load\.d/ryzen_smu\.conf:$' "$both"
+check_grep "power tools: tuned-next alone does not load ryzen_smu" 'ryzen_smu\.conf' "$(power 7735hs tuned-next cache)" absent
 fresh=$(power 7735hs "" empty)
 for p in tuned-next ryzen-77735hs-klock; do
     check_grep "power tools: a fresh machine clones $p from beta" "^\+ git clone --branch beta https://github\.com/klockmt/$p\.git " "$fresh"
@@ -805,11 +807,65 @@ fi
 
 check_grep "power tools: a dry run on a fresh machine shows the ryzen-klock install" '^\+ .*/ryzen-77735hs-klock/scripts/install$' "$fresh"
 check_grep "power tools: a dry run on a fresh machine reports nothing missing" '^WARN' "$fresh" absent
+
+# ideactl MODEL: the dry run on a laptop of that model
+echo 'IdeaPad Slim 3 15ARP10' > "$op/slim3"
+echo 'ThinkPad T14' > "$op/thinkpad"
+ideactl() { DRY_RUN=1 LAPTOP_MODEL=$op/$1 XDG_CACHE_HOME=$op/empty bash -c 'source ./post-install.sh; setup_ideactl' 2>&1; }
+check_grep "ideactl: built from its clone, with a toolchain rustup may not have yet" '^\+ env -C .*/ideactl/packaging RUSTUP_TOOLCHAIN=stable makepkg -sif --noconfirm$' "$(ideactl slim3)"
+check "ideactl: other laptops do not get it" "" "$(ideactl thinkpad)"
+check "ideactl: a machine that names no model does not stop the script" "" "$(ideactl missing; echo "${?/#0/}")"
+
+lyks() { DRY_RUN=1 XDG_CACHE_HOME=$op/empty bash -c "source ./post-install.sh; put_file() { echo \"put \$2\"; }; ${1:-:}; setup_lyks" 2>&1; }
+res=$(lyks)
+check "lyks: linux-lts keeps the plain prompt before the package rebuilds the initramfs, then the login screen is switched" "put makepkg setup " \
+    "$(grep -oE '^put /etc/mkinitcpio\.conf\.d/zz-lts-without-lyks\.conf$|/lyks/packaging/arch RUSTUP_TOOLCHAIN=stable makepkg|^\+ sudo lyks setup$' <<<"$res" | grep -oE '^put|makepkg|setup$' | tr '\n' ' ')"
+check_grep "lyks: a package that did not build leaves the login screen alone" 'sudo lyks setup' "$(lyks 'build_package() { return 1; }')" absent
+check "lyks: main installs it after the keyboard, whose layout goes into the initramfs" "setup_keyboard setup_lyks" \
+    "$(grep -oE 'setup_keyboard|setup_lyks' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
+lts_hooks() { bash -c 'KERNELVERSION=$1; HOOKS=(block lyks encrypt); source files/etc/mkinitcpio.conf.d/zz-lts-without-lyks.conf; echo "${HOOKS[*]}"' _ "$1"; }
+check "lyks: linux-lts goes without its hook" "block encrypt" "$(lts_hooks 6.18.1-1-lts)"
+check "lyks: other kernels keep it" "block lyks encrypt" "$(lts_hooks 7.4.0-6-cachyos)"
+
 harness() { DRY_RUN=1 HOME=$op/home KLOCK_HARNESS_AGENTS=$1 bash -c 'source ./post-install.sh; setup_harness' 2>&1; }
 check_grep "harness: installs a fixed version of the npm package, with its tools" '^\+ npx --yes klock-harness@[0-9]+\.[0-9]+\.[0-9]+ --yes --tools --tailscale$' "$(harness '')"
 check_grep "harness: says how to use your own rules" 'set KLOCK_HARNESS_AGENTS and run again' "$(harness '')"
 touch "$op/rules.md"
 check_grep "harness: uses the rules file it is given" "^\+ npx .* --agents $op/rules\.md\$" "$(harness "$op/rules.md")"
+
+# llm HOME SETUP...: the real run in a throwaway HOME; sudo, curl and systemctl are fakes that say what they got.
+mkdir -p "$op/bin"
+printf '#!/bin/sh\necho "sudo $*"\n' > "$op/bin/sudo"
+printf '#!/bin/sh\necho "systemctl $*"\n' > "$op/bin/systemctl"
+printf '#!/bin/sh\n[ -z "$FAKE_OFFLINE" ] || exit 6\necho "curl $*"; echo "${FAKE_MODEL:-model}" > "$5"\n' > "$op/bin/curl"
+chmod +x "$op"/bin/*
+llm() {
+    HOME=$op/$1 PATH="$op/bin:$PATH" DRY_RUN=0 CPUINFO=$op/${2:-7735hs} bash -c \
+        'source ./post-install.sh; LLM_SHA256=$(echo model | sha256sum | cut -d" " -f1); setup_local_llm' 2>&1
+}
+llm_home() { mkdir -p "$op/$1/.config/opencode"; echo '{"model":"mine","providers":{"other":{"name":"Other"}}}' > "$op/$1/.config/opencode/opencode.json"; }
+llm_home llm; res=$(llm llm)
+gguf=models/LFM2.5-8B-A1B-SOMPOA-heresy.i1-Q4_K_M.gguf
+check "local model: downloaded into place" "model" "$(cat "$op/llm/$gguf")"
+check "local model: OpenCode knows it, and keeps what was there" '"mine" "Other" "http://127.0.0.1:8090/v1"' \
+    "$(jq '.model, .providers.other.name, .providers.local.settings.baseURL' "$op/llm/.config/opencode/opencode.json" | tr '\n' ' ' | sed 's/ $//')"
+check_grep "local model: its socket is on" '^systemctl --user enable --now llm-local\.socket$' "$res"
+check_grep "local model: a second run does not download again" '^curl ' "$(llm llm)" absent
+for fault in FAKE_OFFLINE=1 FAKE_MODEL=changed; do
+    llm_home "$fault"; res=$(export "${fault?}"; llm "$fault")
+    check_grep "local model: $fault only warns" '^WARN: the local model was not downloaded' "$res"
+    check "local model: $fault leaves no file" "" "$(ls "$op/$fault/models")"
+    check_grep "local model: $fault leaves the socket off" 'llm-local\.socket' "$res" absent
+done
+gpu() { DRY_RUN=1 bash -c "source ./post-install.sh; root_check() { return $1; }; put_file() { echo \"put \$2\"; }; raise_gpu_memory" 2>&1; }
+check "local model: a new GPU memory limit goes into the initramfs" "put /etc/modprobe.d/ttm.conf|+ sudo limine-mkinitcpio|" "$(gpu 1 | tr '\n' '|')"
+check "local model: with the limit in place, the initramfs is left alone" "" "$(gpu 0)"
+check "local model: other CPUs do not get it" "" "$(llm none other)"
+check_grep "local model: the service loads the file that is downloaded" "/$gguf " "$(cat files/home/.config/systemd/user/llm-local.service)"
+check_grep "local model: the port OpenCode uses is the one of the socket" '^ListenStream=127\.0\.0\.1:8090$' "$(cat files/home/.config/systemd/user/llm-local.socket)"
+check "local model: main adds it after the harness, which writes OpenCode's settings" "setup_harness setup_local_llm" \
+    "$(grep -oE 'setup_harness|setup_local_llm' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
+
 mkdir -p "$op/home/Projects/config/AGENTS.md"; touch "$op/home/Projects/config/AGENTS.md/AGENTS.md"
 check_grep "harness: finds the clone of the private rules" "^\+ npx .* --agents $op/home/Projects/config/AGENTS\.md/AGENTS\.md\$" "$(harness '')"
 rm -rf "$op"
@@ -823,7 +879,7 @@ check_grep "ryzen-klock: the legacy unit is disabled" 'systemctl disable ryzen-a
 check_grep "ryzen-klock: no legacy unit is enabled" '^ryzen-apply' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")" absent
 
 if command -v shellcheck >/dev/null; then
-    if shellcheck -x post-install.sh own-projects.sh tests/test-post-install.sh; then echo "ok    shellcheck"
+    if shellcheck -x post-install.sh own-projects.sh local-llm.sh tests/test-post-install.sh; then echo "ok    shellcheck"
     else echo "FAIL  shellcheck"; fail=1; fi
 fi
 

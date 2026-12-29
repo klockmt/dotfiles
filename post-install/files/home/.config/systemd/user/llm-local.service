@@ -1,0 +1,12 @@
+[Unit]
+Description=Local LLM (LFM2.5-8B on llama.cpp)
+# Stops together with the proxy, which frees the RAM.
+StopWhenUnneeded=yes
+
+[Service]
+ExecStart=/usr/bin/llama-server -m %h/models/LFM2.5-8B-A1B-SOMPOA-heresy.i1-Q4_K_M.gguf --alias lfm2.5-8b -ngl 99 -fa on -c 65536 -np 1 --cache-ram 1024 --host 127.0.0.1 --port 8091
+# Ready only once the model is loaded, so the first request waits instead of failing.
+ExecStartPost=/usr/bin/curl -fsS -o /dev/null --retry 120 --retry-delay 1 --retry-all-errors http://127.0.0.1:8091/health
+TimeoutStartSec=180
+# Low on memory: end the model, not the desktop.
+OOMScoreAdjust=1000

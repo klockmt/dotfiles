@@ -12,6 +12,13 @@ All notable changes to this repo are listed here. The format follows
   with the desktop, comes back after a crash and goes on after a logout, so a phone
   reaches it with no OpenCode window open. For this, user services now keep running
   after a logout (`loginctl enable-linger`).
+- `post-install.sh` installs [ideactl](https://github.com/klockmt/ideactl), with its fan
+  module, on an IdeaPad Slim 3 15ARP10.
+- `post-install.sh` installs [lyks](https://github.com/klockmt/lyks), the disk passphrase
+  and login screens, in place of ly. `linux-lts` keeps the plain passphrase prompt.
+- `post-install.sh` sets up a local model for OpenCode on a Ryzen 7 7735HS
+  (LFM2.5 8B on llama.cpp, a 4.8 GB download). It uses no memory until the first
+  request, and frees it after 10 idle minutes.
 - The top bar shows the power mode in a circle of its own, on the right: a leaf for
   `Ultra-Saver`, scales for `Balanced`, a bolt for `Gaming-mode` and Tux for
   `Kernel-comp`. Its grey border ends in the colour of the mode, the one on
@@ -19,6 +26,9 @@ All notable changes to this repo are listed here. The format follows
 
 ### Changed
 
+- `post-install.sh` installs klock-harness 0.2.0 instead of 0.1.0. It sets up OpenCode
+  only: Claude Code is still installed, because OpenCode reaches Claude through it, but
+  gets no rules, hooks, plugins or skills.
 - With the lid closed, losing the charger suspends the laptop after 10 minutes instead
   of at once, so a loose plug or a short power cut no longer takes it off the network.
   Closing the lid on battery still suspends at once.
@@ -28,6 +38,8 @@ All notable changes to this repo are listed here. The format follows
 
 ### Fixed
 
+- `post-install.sh` has the `ryzen_smu` module loaded at boot when it installs
+  ryzen-klock. Before, only a file made by hand on this laptop did.
 - The laptop no longer stays in `Ultra-Saver` when the lid is closed on a low battery
   and opened again on the charger: the profile from before comes back.
 - The icons in the top bar have the same size. The wide ones, such as Wi-Fi and the
