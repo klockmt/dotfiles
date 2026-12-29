@@ -18,6 +18,9 @@ All notable changes to this repo are listed here. The format follows
 - With the lid closed, losing the charger suspends the laptop after 10 minutes instead
   of at once, so a loose plug or a short power cut no longer takes it off the network.
   Closing the lid on battery still suspends at once.
+- OpenCode comes from its official installer, in `~/.opencode/bin`, instead of pacman,
+  so `opencode upgrade` and `/update` work. `post-install.sh` removes the pacman
+  package when it finds it. A full system update no longer updates OpenCode.
 
 ## [0.1.1] - 2026-12-28
 

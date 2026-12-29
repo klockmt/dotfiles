@@ -3,7 +3,7 @@
 Description=OpenCode server
 
 [Service]
-ExecStart=/usr/bin/opencode serve --service
+ExecStart=%h/.opencode/bin/opencode serve --service
 # A clean exit too: when an OpenCode window already started a server, this one exits at once. It keeps
 # trying and takes over when that server ends.
 Restart=always

@@ -46,8 +46,9 @@ PACKAGES=(
     python-pillow tailscale firewalld
     # root window for agents (agent-root)
     tmux
-    # AI agents, and what klock-harness needs to install the rest: npx (npm) and uv, below; chromium is its browser
-    claude-code claude-desktop opencode nodejs npm chromium
+    # AI agents (OpenCode: see install_opencode, which uses ripgrep), and what klock-harness needs to install
+    # the rest: npx (npm) and uv, below; chromium is its browser
+    claude-code claude-desktop nodejs npm chromium ripgrep
     # containers (docker.socket; the user stays out of the docker group, so docker needs sudo) and Python tools (uv)
     docker docker-compose uv
     # cargo builds token-eco (klock-harness) and ryzen-klock; their rust-toolchain.toml makes rustup fetch stable
@@ -407,6 +408,26 @@ install_glue() {
     install_user_files
 }
 
+# install_opencode: the official build, because `opencode upgrade` and /update refuse the pacman one.
+# The installer is not pinned: it runs without root, and OpenCode runs the latest one on every upgrade.
+install_opencode() {
+    say "OpenCode: official build in ~/.opencode/bin"
+    local dir
+    if [[ ! -x $HOME/.opencode/bin/opencode ]]; then
+        dir=$(mktemp -d)
+        if ! { run curl -fsSL https://opencode.ai/v2/install -o "$dir/install" && run bash "$dir/install" --no-modify-path; }; then
+            rm -rf "$dir"
+            warn "OpenCode was not installed: see the output above, then run this script again"
+            return 0
+        fi
+        rm -rf "$dir"
+    fi
+    # A link in a directory already on PATH, so shells, services and the harness find it.
+    run mkdir -p "$HOME/.local/bin"
+    run ln -sfn ../../.opencode/bin/opencode "$HOME/.local/bin/opencode"
+    if pacman -Q opencode &>/dev/null; then sudo_run pacman -R --noconfirm opencode; fi
+}
+
 # install_user_files: copy every file under files/home into $HOME (no root needed).
 # An existing file that differs is kept once as <name>.pre-migration before it is replaced.
 install_user_files() {
@@ -681,6 +702,7 @@ main() {
     install_glue
     setup_power_tools
     setup_shell
+    install_opencode
     setup_harness
     setup_hypr
     setup_theme
