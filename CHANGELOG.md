@@ -12,6 +12,10 @@ All notable changes to this repo are listed here. The format follows
   with the desktop, comes back after a crash and goes on after a logout, so a phone
   reaches it with no OpenCode window open. For this, user services now keep running
   after a logout (`loginctl enable-linger`).
+- The top bar shows the power mode in a circle of its own, on the right: a leaf for
+  `Ultra-Saver`, scales for `Balanced`, a bolt for `Gaming-mode` and Tux for
+  `Kernel-comp`. Its grey border ends in the colour of the mode, the one on
+  the focused window.
 
 ### Changed
 
@@ -26,6 +30,8 @@ All notable changes to this repo are listed here. The format follows
 
 - The laptop no longer stays in `Ultra-Saver` when the lid is closed on a low battery
   and opened again on the charger: the profile from before comes back.
+- The icons in the top bar have the same size. The wide ones, such as Wi-Fi and the
+  battery, used to be drawn smaller than the others.
 
 ## [0.1.1] - 2026-12-28
 

@@ -322,7 +322,14 @@ check_grep "waybar bar sits at the top" '"position": "top"' "$(cat $wb)"
 check_grep "waybar left: workspaces" '"modules-left": \[[^]]*"hyprland/workspaces"' "$(cat $wb)"
 check_grep "waybar left: audio module" '"modules-left": \[[^]]*"custom/audio"' "$(cat $wb)"
 check_grep "waybar centre: clock" '"modules-center": \["clock"\]' "$(cat $wb)"
-check_grep "waybar right: cpu temp, ram, network, battery" '"modules-right": \[[^]]*"temperature", "memory", "network", "battery"\]' "$(cat $wb)"
+check_grep "waybar right: the power mode in its own pill, then the status pill" '"modules-right": \["custom/power-mode", "group/status"\]' "$(cat $wb)"
+check_grep "waybar status pill: cpu temp, ram, network, battery" '"modules": \["temperature", "memory", "network", "battery"\]' "$(cat $wb)"
+check_grep "waybar status and power mode are pills like the other groups" '#custom-power-mode, #status \{[^}]*border-radius: 12px;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
+check_grep "waybar power mode is a circle: 20px and the 2px borders make the 24px of the bar" '#custom-power-mode \{ *padding: 0; *min-width: 20px;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
+check "waybar power mode border is the grey of the other pills in every mode" 4 "$(grep -c 'linear-gradient(160deg, #595959 60%, #[0-9a-f]* 85%);$' files/home/.config/waybar/style.css)"
+icon_size() { sed -n "/^#custom-power-mode$1 {/,/}/p" files/home/.config/waybar/style.css | sed -n 's/.*font-size: \([0-9]*\)px;$/\1/p'; }
+check "waybar power mode icons look the same size: leaf and Tux 11px, scales 9px, bolt 12px" "11 9 12" "$(icon_size '') $(icon_size .balanced) $(icon_size .gaming)"
+check_grep "waybar status icons keep the 6px gap inside the group" '#memory, #network, #battery \{ *margin-left: 6px;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
 check_grep "waybar temperature reads the k10temp sensor by name" '"hwmon-by-name": "k10temp"' "$(cat $wb)"
 check_grep "waybar clock shows weekday, day and time, no pipe" '"format": "\{:%a %d %H:%M\}"' "$(cat $wb)"
 check_grep "waybar active workspace is white, not blue" '#workspaces button\.active \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
@@ -344,9 +351,11 @@ check_grep "waybar clock padding is 6px each side (old 10px test replaced)" '^  
 check_grep "waybar battery padding is 6px each side" '^    padding: 0 6px;$' "$(sed -n '/^#battery {/,/}/p' files/home/.config/waybar/style.css)"
 check_grep "waybar groups are full pills (round ends, no straight sides)" '^    border-radius: 12px;$' "$(sed -n '/^\.modules-left,/,/^}/p' files/home/.config/waybar/style.css)"
 check_grep "waybar workspace buttons are full pills" '^    border-radius: 999px;$' "$(sed -n '/^#workspaces button {/,/}/p' files/home/.config/waybar/style.css)"
-check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd Font Mono' "$(cat files/home/.config/waybar/style.css)"
-check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
+check_grep "waybar uses the system font, in the variant that does not squeeze icons into one letter" '^ *font-family: "JetBrainsMono Nerd Font Propo", monospace;' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar centre clock is white" '#clock \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
+bar_formats=$(grep -E '"format(-[a-z]+)?": ' $wb | grep -vE 'format-icons|"\{icon\}"|%H:%M')
+check "waybar: every icon next to a value has its own size and rise" "$(wc -l <<<"$bar_formats")" \
+    "$(grep -cE "\": \"<span size='[0-9.]+pt' rise='[0-9.]+pt'>[^<]+</span>" <<<"$bar_formats")"
 check_grep "waybar audio module runs the audio script" '"exec": "\$HOME/.local/bin/waybar-audio"' "$(cat $wb)"
 check "waybar audio script is executable" 0 "$(exit_code_of test -x files/home/.local/bin/waybar-audio)"
 # Floating look: the bar is transparent and each group is a rounded pill.
@@ -374,16 +383,18 @@ EOF
 chmod +x "$fake/wpctl" "$fake/pactl"
 i_spk=$''; i_hp=$''; i_bt=$''; i_mute=$''
 audio=$(PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "laptop speaker shows the speaker icon and the percentage" "\"text\":\"$i_spk  40%\"" "$audio"
+check_grep "laptop speaker shows the speaker icon and the percentage" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_spk</span> 40%\"" "$audio"
 check_grep "audio module names the device in the tooltip" 'Ryzen HD Audio Controller Analog Stereo' "$audio"
 check_grep "audio module has no level bar" '█' "$audio" absent
 check_grep "audio module is not muted by default" '"class":""' "$audio"
 audio=$(FAKE_PORT=analog-output-headphones PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "wired headphones show the headphones icon" "\"text\":\"$i_hp  40%\"" "$audio"
+check_grep "wired headphones show the headphones icon" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_hp</span> 40%\"" "$audio"
 audio=$(FAKE_NODE=bluez_output.AA_BB_CC_DD_EE_FF.1 PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "bluetooth output shows the bluetooth icon" "\"text\":\"$i_bt  40%\"" "$audio"
+check_grep "bluetooth output shows the bluetooth icon" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_bt</span> 40%\"" "$audio"
 audio=$(FAKE_MUTE=' [MUTED]' PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "audio module marks mute with the muted icon" "\"text\":\"$i_mute  40%\".*\"class\":\"muted\"" "$audio"
+check_grep "audio module marks mute with the muted icon" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_mute</span> 40%\".*\"class\":\"muted\"" "$audio"
+printf '#!/bin/sh\nexit 1\n' > "$fake/wpctl"
+check_grep "no sound output shows the muted icon in the same size" ">$i_mute</span>\".*\"class\":\"disconnected\"" "$(PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)"
 rm -rf "$fake"
 check_grep "JetBrains Mono Nerd Font is in PACKAGES" '^ttf-jetbrains-mono-nerd$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "Symbols Nerd Font is no longer in PACKAGES" '^ttf-nerd-fonts-symbols$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
@@ -482,6 +493,51 @@ check "power border: leaves no gdbus behind" gone "$(if kill -0 "$(cat "$pf/gdbu
 flock "$pf/hypr/inst/power-border.lock" env PF="$pf" PATH="$pf/bin:$PATH" XDG_RUNTIME_DIR="$pf" HYPRLAND_INSTANCE_SIGNATURE=inst timeout 20 bash "$pb"
 check "power border: a second listener on the same Hyprland quits" "0 " "$? $(cat "$pf/evals")"
 rm -rf "$pf"
+
+# Power mode pill: waybar-power-mode shows an icon by tuned profile, with the border colour of the focused window.
+pm=files/home/.local/bin/waybar-power-mode
+mode_json() { bash -c 'source "$1"; module_for "$2"' _ "$pm" "$1"; }
+check "power mode: Ultra-Saver is a leaf" '{"text":"\uf06c","tooltip":"Ultra-Saver","class":"saver"}' "$(mode_json Ultra-Saver)"
+check "power mode: Balanced is a pair of scales" '{"text":"\uf24e","tooltip":"Balanced","class":"balanced"}' "$(mode_json Balanced)"
+check "power mode: Gaming-mode is a bolt" '{"text":"\uf0e7","tooltip":"Gaming-mode","class":"gaming"}' "$(mode_json Gaming-mode)"
+check "power mode: Kernel-comp is Tux" '{"text":"\uebc6","tooltip":"Kernel-comp","class":"kernel"}' "$(mode_json Kernel-comp)"
+check "power mode: the stock profiles look like ours" "saver balanced gaming" \
+    "$(for p in powersave balanced throughput-performance; do mode_json "$p" | jq -r .class; done | xargs)"
+check "power mode: another profile or none hides the pill" '{"text":""} {"text":""}' "$(mode_json other) $(mode_json '')"
+check_grep "waybar runs the power mode script" '"exec": "\$HOME/.local/bin/waybar-power-mode"' "$(cat $wb)"
+check "power mode script is executable" 0 "$(exit_code_of test -x $pm)"
+pill_colour() { sed -n "/^#custom-power-mode$1 {/,/}/p" files/home/.config/waybar/style.css | sed -n 's/.*, #\([0-9a-f]*\) 85%);$/\1/p'; }
+border_colour() { border "$1" | sed -n 's/.*rgba(\([0-9a-f]\{6\}\)ff)" }, angle.*/\1/p'; }
+for m in saver:Ultra-Saver gaming:Gaming-mode kernel:Kernel-comp; do
+    check "power mode: ${m#*:} has the colour of the window border" "$(border_colour "${m#*:}")" "$(pill_colour ".${m%%:*}")"
+done
+check_grep "power mode: Balanced has the colour of the normal window border" "rgba\($(pill_colour '')ff\)" "$(sed -n '/^hypr_active_border()/,/^}/p' post-install.sh)"
+
+pf=$(mktemp -d); mkdir "$pf/bin"
+cat > "$pf/bin/busctl" <<'EOF'
+#!/usr/bin/env bash
+[[ -s $PF/profile ]] || exit 1
+printf '{"type":"s","data":["%s"]}\n' "$(cat "$PF/profile")"
+EOF
+cat > "$pf/bin/gdbus" <<'EOF'
+#!/usr/bin/env bash
+said() { for _ in {1..100}; do [[ $(wc -l < "$PF/out") -ge $1 ]] && return 0; sleep 0.05; done; }
+echo $$ > "$PF/gdbus.pid"
+echo 'Monitoring signals on object /Tuned owned by com.redhat.tuned'
+echo Balanced > "$PF/profile"; echo 'The name com.redhat.tuned is owned by :1.17'; said 1
+echo Gaming-mode > "$PF/profile"; echo "/Tuned: com.redhat.tuned.control.profile_changed ('Gaming-mode', true, 'OK')"; said 2
+rm "$PF/profile"; echo 'The name com.redhat.tuned does not have an owner'
+exec sleep 60
+EOF
+chmod +x "$pf"/bin/*; : > "$pf/out"
+PF="$pf" PATH="$pf/bin:$PATH" bash "$pm" > "$pf/out" & pm_pid=$!
+for _ in {1..100}; do [[ $(wc -l < "$pf/out") -ge 3 ]] && break; sleep 0.05; done
+check "power mode: start, switch and tuned gone each update the pill" "balanced gaming null" "$(jq -r .class "$pf/out" | xargs)"
+{ kill -KILL "$pm_pid"; wait "$pm_pid"; } 2>/dev/null
+for _ in {1..40}; do kill -0 "$(cat "$pf/gdbus.pid")" 2>/dev/null || break; sleep 0.05; done
+check "power mode: leaves no gdbus behind, even when killed" gone "$(if kill -0 "$(cat "$pf/gdbus.pid")" 2>/dev/null; then echo running; else echo gone; fi)"
+rm -rf "$pf"
+
 pb_hypr=$(hypr_compact <<<"$wb_hypr" | hypr_power_border)
 check_grep "hypr autostart runs the power border" '^  hl\.exec_cmd\("\$HOME/\.local/bin/hypr-power-border"\)$' "$pb_hypr"
 check "hypr autostart adds the power border once" "$pb_hypr" "$(hypr_power_border <<<"$pb_hypr")"

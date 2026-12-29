@@ -1,7 +1,7 @@
 /* Palette: background #000000, text #ffffff, accent #0088ff, discrete #595959, alert #ff0000.
    Floating bar: the window is transparent, each group is a rounded black pill. */
 * {
-    font-family: "JetBrainsMono Nerd Font Mono", monospace;
+    font-family: "JetBrainsMono Nerd Font Propo", monospace;
     font-size: 13px;
     font-weight: bold;
     min-height: 0;
@@ -16,11 +16,45 @@ window#waybar {
 
 .modules-left,
 .modules-center,
-.modules-right {
+#custom-power-mode,
+#status {
     background-color: #000000;
     border: 2px solid #595959;
     border-radius: 12px;
     padding: 0 4px;
+}
+
+/* The power mode pill has the grey border of the other pills, ending in the colour of the mode, the same colour
+   hypr-power-border gives the focused window. GTK draws border-image with square corners, so the gradient is a background
+   under a transparent border. The round corner cuts the end of the gradient off, so the colour starts and ends sooner
+   than on a window. */
+#custom-power-mode {
+    padding: 0;
+    min-width: 20px;   /* a circle: 20 + 2 x 2 of border = the 24 of the bar */
+    font-size: 11px;
+    color: #ffffff;
+    border-color: transparent;
+    background-clip: padding-box, border-box;
+    background-origin: padding-box, border-box;
+    background-image: linear-gradient(#000000, #000000), linear-gradient(160deg, #595959 60%, #0088ff 85%);
+}
+
+/* The font draws the scales larger and the bolt smaller than the leaf and Tux. These sizes make the four look alike. */
+#custom-power-mode.balanced {
+    font-size: 9px;
+}
+
+#custom-power-mode.saver {
+    background-image: linear-gradient(#000000, #000000), linear-gradient(160deg, #595959 60%, #55ff77 85%);
+}
+
+#custom-power-mode.gaming {
+    font-size: 12px;
+    background-image: linear-gradient(#000000, #000000), linear-gradient(160deg, #595959 60%, #ff3333 85%);
+}
+
+#custom-power-mode.kernel {
+    background-image: linear-gradient(#000000, #000000), linear-gradient(160deg, #595959 60%, #404040 85%);
 }
 
 #workspaces button {
@@ -49,6 +83,13 @@ window#waybar {
 #battery {
     padding: 0 6px;
     color: #ffffff;
+}
+
+/* "spacing" in config.jsonc does not reach inside a group. */
+#memory,
+#network,
+#battery {
+    margin-left: 6px;
 }
 
 #clock {
