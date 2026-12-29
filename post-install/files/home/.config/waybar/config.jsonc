@@ -40,34 +40,36 @@
     "tooltip-format": "{:%A, %d de %B de %Y}"
   },
 
+  // The font draws each icon at its own scale. "size" makes them look equally large and "rise" centres them on the
+  // digits; waybar-audio and the power mode in style.css do the same.
   "temperature": {
     "hwmon-by-name": "k10temp",
     "input-filename": "temp1_input",
     "critical-threshold": 85,
-    "format": " {temperatureC}°C",
-    "format-critical": " {temperatureC}°C",
+    "format": "<span size='9pt' rise='0.6pt'></span> {temperatureC}°C",
+    "format-critical": "<span size='9pt' rise='0.6pt'></span> {temperatureC}°C",
     "tooltip-format": "CPU {temperatureC}°C"
   },
 
   "memory": {
-    "format": " {percentage}%",
+    "format": "<span size='7.5pt' rise='1.2pt'></span> {percentage}%",
     "tooltip-format": "RAM {used:0.1f}G de {total:0.1f}G"
   },
 
   "network": {
-    "format-wifi": " {signalStrength}%",
-    "format-ethernet": "",
-    "format-disconnected": "",
+    "format-wifi": "<span size='7.5pt' rise='1.2pt'></span> {signalStrength}%",
+    "format-ethernet": "<span size='9pt' rise='0.6pt'></span>",
+    "format-disconnected": "<span size='8.25pt' rise='0.9pt'></span>",
     "tooltip-format": "{ifname} {ipaddr}"
   },
 
   "battery": {
     "bat": "BAT0",
     "states": { "warning": 30, "critical": 15 },
-    "format": "{icon} {capacity}%",
+    "format": "<span size='8.25pt' rise='0.9pt'>{icon}</span> {capacity}%",
     "format-icons": ["", "", "", "", ""],
-    "format-charging": " {capacity}%",
-    "format-plugged": " {capacity}%",
+    "format-charging": "<span size='9pt' rise='0.6pt'></span> {capacity}%",
+    "format-plugged": "<span size='9pt' rise='0.6pt'></span> {capacity}%",
     "tooltip-format": "{timeTo} · {capacity}%"
   }
 }

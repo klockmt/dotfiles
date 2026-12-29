@@ -351,9 +351,11 @@ check_grep "waybar clock padding is 6px each side (old 10px test replaced)" '^  
 check_grep "waybar battery padding is 6px each side" '^    padding: 0 6px;$' "$(sed -n '/^#battery {/,/}/p' files/home/.config/waybar/style.css)"
 check_grep "waybar groups are full pills (round ends, no straight sides)" '^    border-radius: 12px;$' "$(sed -n '/^\.modules-left,/,/^}/p' files/home/.config/waybar/style.css)"
 check_grep "waybar workspace buttons are full pills" '^    border-radius: 999px;$' "$(sed -n '/^#workspaces button {/,/}/p' files/home/.config/waybar/style.css)"
-check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd Font Mono' "$(cat files/home/.config/waybar/style.css)"
-check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
+check_grep "waybar uses the system font, in the variant that does not squeeze icons into one letter" '^ *font-family: "JetBrainsMono Nerd Font Propo", monospace;' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar centre clock is white" '#clock \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
+bar_formats=$(grep -E '"format(-[a-z]+)?": ' $wb | grep -vE 'format-icons|"\{icon\}"|%H:%M')
+check "waybar: every icon next to a value has its own size and rise" "$(wc -l <<<"$bar_formats")" \
+    "$(grep -cE "\": \"<span size='[0-9.]+pt' rise='[0-9.]+pt'>[^<]+</span>" <<<"$bar_formats")"
 check_grep "waybar audio module runs the audio script" '"exec": "\$HOME/.local/bin/waybar-audio"' "$(cat $wb)"
 check "waybar audio script is executable" 0 "$(exit_code_of test -x files/home/.local/bin/waybar-audio)"
 # Floating look: the bar is transparent and each group is a rounded pill.
@@ -381,16 +383,18 @@ EOF
 chmod +x "$fake/wpctl" "$fake/pactl"
 i_spk=$''; i_hp=$''; i_bt=$''; i_mute=$''
 audio=$(PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "laptop speaker shows the speaker icon and the percentage" "\"text\":\"$i_spk  40%\"" "$audio"
+check_grep "laptop speaker shows the speaker icon and the percentage" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_spk</span> 40%\"" "$audio"
 check_grep "audio module names the device in the tooltip" 'Ryzen HD Audio Controller Analog Stereo' "$audio"
 check_grep "audio module has no level bar" '█' "$audio" absent
 check_grep "audio module is not muted by default" '"class":""' "$audio"
 audio=$(FAKE_PORT=analog-output-headphones PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "wired headphones show the headphones icon" "\"text\":\"$i_hp  40%\"" "$audio"
+check_grep "wired headphones show the headphones icon" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_hp</span> 40%\"" "$audio"
 audio=$(FAKE_NODE=bluez_output.AA_BB_CC_DD_EE_FF.1 PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "bluetooth output shows the bluetooth icon" "\"text\":\"$i_bt  40%\"" "$audio"
+check_grep "bluetooth output shows the bluetooth icon" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_bt</span> 40%\"" "$audio"
 audio=$(FAKE_MUTE=' [MUTED]' PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "audio module marks mute with the muted icon" "\"text\":\"$i_mute  40%\".*\"class\":\"muted\"" "$audio"
+check_grep "audio module marks mute with the muted icon" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_mute</span> 40%\".*\"class\":\"muted\"" "$audio"
+printf '#!/bin/sh\nexit 1\n' > "$fake/wpctl"
+check_grep "no sound output shows the muted icon in the same size" ">$i_mute</span>\".*\"class\":\"disconnected\"" "$(PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)"
 rm -rf "$fake"
 check_grep "JetBrains Mono Nerd Font is in PACKAGES" '^ttf-jetbrains-mono-nerd$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "Symbols Nerd Font is no longer in PACKAGES" '^ttf-nerd-fonts-symbols$' "$(printf '%s\n' "${PACKAGES[@]}")" absent

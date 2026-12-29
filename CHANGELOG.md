@@ -30,6 +30,8 @@ All notable changes to this repo are listed here. The format follows
 
 - The laptop no longer stays in `Ultra-Saver` when the lid is closed on a low battery
   and opened again on the charger: the profile from before comes back.
+- The icons in the top bar have the same size. The wide ones, such as Wi-Fi and the
+  battery, used to be drawn smaller than the others.
 
 ## [0.1.1] - 2026-12-28
 
