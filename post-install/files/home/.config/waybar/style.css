@@ -29,7 +29,9 @@ window#waybar {
    under a transparent border. The round corner cuts the end of the gradient off, so the colour starts and ends sooner
    than on a window. The Propo font draws the icon at its full size. */
 #custom-power-mode {
-    padding: 0 8px;
+    padding: 0;
+    min-width: 20px;   /* a circle: 20 + 2 x 2 of border = the 24 of the bar */
+    font-size: 11px;
     font-family: "JetBrainsMono Nerd Font Propo", monospace;
     color: #ffffff;
     border-color: transparent;
