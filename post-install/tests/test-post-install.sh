@@ -162,6 +162,7 @@ check_grep "remote access: firewall is on" 'systemctl enable --now firewalld' "$
 check_grep "remote access: ssh is closed to the local network" 'firewall-cmd --permanent --zone=public --remove-service=ssh' "$ra"
 check_grep "remote access: only the tailnet interface is trusted" 'firewall-cmd --permanent --zone=trusted --add-interface=tailscale0' "$ra"
 check_grep "remote access: nothing re-opens ssh to the LAN" '--add-service=ssh' "$ra" absent
+check_grep "remote access: user services stay up after logout" '^\+ loginctl enable-linger$' "$ra"
 check_grep "remote access: firewalld is in PACKAGES" '^firewalld$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "remote access: main runs it" '^    setup_remote_access$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
 check_grep "playwright-cli: the shell drives the system Chromium" '^set -gx PLAYWRIGHT_MCP_EXECUTABLE_PATH /usr/bin/chromium$' "$(cat files/home/.config/fish/conf.d/playwright.fish 2>/dev/null)"
@@ -626,6 +627,15 @@ check_grep "tmux is in PACKAGES (agent-root)" '^tmux$' "$(printf '%s\n' "${PACKA
 check_grep "keyring: gnome-keyring is in PACKAGES (unlocked at login by ly's PAM)" '^gnome-keyring$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "keyring: seahorse is in PACKAGES (view and edit saved secrets)" '^seahorse$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "keyring: the daemon socket is a user unit" '^gnome-keyring-daemon\.socket$' "$(printf '%s\n' "${USER_UNITS[@]}")"
+
+# OpenCode's server: a user unit keeps it up, for the phone too.
+oc_unit=$(cat files/home/.config/systemd/user/opencode.service 2>/dev/null)
+check_grep "opencode: the server is a user unit" '^opencode\.service$' "$(printf '%s\n' "${USER_UNITS[@]}")"
+check_grep "opencode: it comes back after any exit, a clean one too" '^Restart=always$' "$oc_unit"
+check_grep "opencode: a restart leaves the open terminals alone" '^KillMode=process$' "$oc_unit"
+check_grep "opencode: a build killed for lack of memory does not stop the server" '^OOMPolicy=continue$' "$oc_unit"
+check_grep "opencode: it starts with the desktop, whose display the sudo window needs" '^WantedBy=graphical-session\.target$' "$oc_unit"
+check_grep "opencode: playwright-cli finds Chromium" '^Environment=PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/bin/chromium$' "$oc_unit"
 
 # Own projects (own-projects.sh): power tools and the AI setup come from their own repos.
 pk=$(printf '%s\n' "${PACKAGES[@]}")

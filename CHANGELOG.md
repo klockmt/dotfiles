@@ -6,6 +6,13 @@ All notable changes to this repo are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- OpenCode's server stays up by itself (`opencode.service`, a user unit): it starts
+  with the desktop, comes back after a crash and goes on after a logout, so a phone
+  reaches it with no OpenCode window open. For this, user services now keep running
+  after a logout (`loginctl enable-linger`).
+
 ## [0.1.1] - 2026-12-28
 
 Adds the MIT license. Nothing changes in the scripts or the configuration.
