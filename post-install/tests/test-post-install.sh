@@ -718,7 +718,7 @@ for bad in 0 abc 481 -5 08; do
     check "agent-root: rejects $bad minutes" 2 "$(ar start "$bad" >/dev/null; echo $?)"
 done
 check_grep "tmux is in PACKAGES (agent-root)" '^tmux$' "$(printf '%s\n' "${PACKAGES[@]}")"
-check_grep "keyring: gnome-keyring is in PACKAGES (unlocked at login by ly's PAM)" '^gnome-keyring$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "keyring: gnome-keyring is in PACKAGES (unlocked at login by the login screen's PAM)" '^gnome-keyring$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "keyring: seahorse is in PACKAGES (view and edit saved secrets)" '^seahorse$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "keyring: the daemon socket is a user unit" '^gnome-keyring-daemon\.socket$' "$(printf '%s\n' "${USER_UNITS[@]}")"
 
@@ -815,6 +815,17 @@ ideactl() { DRY_RUN=1 LAPTOP_MODEL=$op/$1 XDG_CACHE_HOME=$op/empty bash -c 'sour
 check_grep "ideactl: built from its clone, with a toolchain rustup may not have yet" '^\+ env -C .*/ideactl/packaging RUSTUP_TOOLCHAIN=stable makepkg -sif --noconfirm$' "$(ideactl slim3)"
 check "ideactl: other laptops do not get it" "" "$(ideactl thinkpad)"
 check "ideactl: a machine that names no model does not stop the script" "" "$(ideactl missing; echo "${?/#0/}")"
+
+lyks() { DRY_RUN=1 XDG_CACHE_HOME=$op/empty bash -c "source ./post-install.sh; put_file() { echo \"put \$2\"; }; ${1:-:}; setup_lyks" 2>&1; }
+res=$(lyks)
+check "lyks: linux-lts keeps the plain prompt before the package rebuilds the initramfs, then the login screen is switched" "put makepkg setup " \
+    "$(grep -oE '^put /etc/mkinitcpio\.conf\.d/zz-lts-without-lyks\.conf$|/lyks/packaging/arch RUSTUP_TOOLCHAIN=stable makepkg|^\+ sudo lyks setup$' <<<"$res" | grep -oE '^put|makepkg|setup$' | tr '\n' ' ')"
+check_grep "lyks: a package that did not build leaves the login screen alone" 'sudo lyks setup' "$(lyks 'build_package() { return 1; }')" absent
+check "lyks: main installs it after the keyboard, whose layout goes into the initramfs" "setup_keyboard setup_lyks" \
+    "$(grep -oE 'setup_keyboard|setup_lyks' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
+lts_hooks() { bash -c 'KERNELVERSION=$1; HOOKS=(block lyks encrypt); source files/etc/mkinitcpio.conf.d/zz-lts-without-lyks.conf; echo "${HOOKS[*]}"' _ "$1"; }
+check "lyks: linux-lts goes without its hook" "block encrypt" "$(lts_hooks 6.18.1-1-lts)"
+check "lyks: other kernels keep it" "block lyks encrypt" "$(lts_hooks 7.4.0-6-cachyos)"
 
 harness() { DRY_RUN=1 HOME=$op/home KLOCK_HARNESS_AGENTS=$1 bash -c 'source ./post-install.sh; setup_harness' 2>&1; }
 check_grep "harness: installs a fixed version of the npm package, with its tools" '^\+ npx --yes klock-harness@[0-9]+\.[0-9]+\.[0-9]+ --yes --tools --tailscale$' "$(harness '')"

@@ -29,12 +29,17 @@ It also installs these projects:
 | [tuned-next](https://github.com/klockmt/tuned-next) | four power profiles for tuned and the power slider | every machine |
 | [ryzen-klock](https://github.com/klockmt/ryzen-77735hs-klock) | watt limits that follow the active tuned profile | Ryzen 7 7735HS only |
 | [ideactl](https://github.com/klockmt/ideactl) | terminal panel for the laptop, with fan control | IdeaPad Slim 3 15ARP10 only |
+| [lyks](https://github.com/klockmt/lyks) | disk passphrase screen and login screen, instead of ly | every machine |
 | [klock-harness](https://github.com/klockmt/klock-harness) | AI setup for OpenCode | every machine |
 
 On a Ryzen 7 7735HS the script asks which of the first two to install: both
 (the default), or one of them. `POWER_TOOLS=both`, `tuned-next` or
 `ryzen-klock` answers ahead. The keys `Super+F5` to `Super+F8` switch the
 profiles of tuned-next, so they do nothing without it.
+
+lyks takes over at the next boot. `linux-lts`, if you install it, keeps the plain prompt,
+as a way in if lyks fails; `sudo lyks setup --undo` brings the old login screen
+back.
 
 klock-harness uses your own global rules when `KLOCK_HARNESS_AGENTS` is the path
 of a rules file, or when one is at `~/Projects/config/AGENTS.md/AGENTS.md`;

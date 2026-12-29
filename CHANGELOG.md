@@ -14,6 +14,8 @@ All notable changes to this repo are listed here. The format follows
   after a logout (`loginctl enable-linger`).
 - `post-install.sh` installs [ideactl](https://github.com/klockmt/ideactl), with its fan
   module, on an IdeaPad Slim 3 15ARP10.
+- `post-install.sh` installs [lyks](https://github.com/klockmt/lyks), the disk passphrase
+  and login screens, in place of ly. `linux-lts` keeps the plain passphrase prompt.
 - The top bar shows the power mode in a circle of its own, on the right: a leaf for
   `Ultra-Saver`, scales for `Balanced`, a bolt for `Gaming-mode` and Tux for
   `Kernel-comp`. Its grey border ends in the colour of the mode, the one on

@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# The projects that live in their own repos: tuned-next, ryzen-klock, ideactl and klock-harness.
+# The projects that live in their own repos: tuned-next, ryzen-klock, ideactl, lyks and klock-harness.
 # post-install.sh sources this file; run, sudo_run, say, warn and die come from there.
 
 OWN_PROJECTS=https://github.com/klockmt
@@ -79,6 +79,16 @@ setup_ideactl() {
     say "ideactl: laptop panel and fan control"
     fetch_project ideactl || return 0
     build_package ideactl packaging || return 0
+}
+
+# setup_lyks: the disk passphrase screen (with the "encrypt" hook) and the login screen, in place of ly.
+setup_lyks() {
+    say "lyks: disk passphrase and login screens"
+    # First, because installing the package rebuilds the initramfs of every kernel.
+    put_file "$HERE/files/etc/mkinitcpio.conf.d/zz-lts-without-lyks.conf" /etc/mkinitcpio.conf.d/zz-lts-without-lyks.conf 644
+    fetch_project lyks || return 0
+    build_package lyks packaging/arch || return 0
+    sudo_run lyks setup || warn "lyks is not the login screen: see the output above"
 }
 
 # remove_legacy_ryzenadj: the udev rule, scripts and unit this repo used to ship; left in place they
