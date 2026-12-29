@@ -1,0 +1,10 @@
+# Local LLM on demand: listens without using RAM; the first request starts the model.
+[Unit]
+Description=Local LLM port (starts the model on the first request)
+
+[Socket]
+ListenStream=127.0.0.1:8090
+Service=llm-local-proxy.service
+
+[Install]
+WantedBy=sockets.target

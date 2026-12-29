@@ -5,6 +5,8 @@
 OWN_PROJECTS=https://github.com/klockmt
 KLOCK_HARNESS_VERSION=0.2.0   # npm never replaces a published version, so this one cannot change; bump it on a release
 
+is_7735hs() { grep -q 'Ryzen 7 7735HS' "${CPUINFO:-/proc/cpuinfo}"; }
+
 # choose_power_tools: sets POWER_TOOLS to both, tuned-next or ryzen-klock. Asks, unless the variable is already
 # set or nobody can answer. ryzen-klock only knows the Ryzen 7 7735HS, so other machines get tuned-next.
 choose_power_tools() {
@@ -12,7 +14,7 @@ choose_power_tools() {
         ''|both|tuned-next|ryzen-klock) ;;
         *) die "POWER_TOOLS is '$POWER_TOOLS', expected both, tuned-next or ryzen-klock" ;;
     esac
-    if ! grep -q 'Ryzen 7 7735HS' "${CPUINFO:-/proc/cpuinfo}"; then
+    if ! is_7735hs; then
         if [[ ${POWER_TOOLS:-} == ryzen-klock ]]; then die "ryzen-klock only runs on a Ryzen 7 7735HS"; fi
         POWER_TOOLS=tuned-next
         return 0

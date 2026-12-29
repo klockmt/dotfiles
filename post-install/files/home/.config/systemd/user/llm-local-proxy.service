@@ -1,0 +1,9 @@
+# llama-server cannot take a socket from systemd, so this forwards to it and exits after 10 idle minutes.
+[Unit]
+Description=Local LLM proxy
+Requires=llm-local.service
+After=llm-local.service
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min 127.0.0.1:8091

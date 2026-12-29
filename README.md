@@ -37,6 +37,9 @@ On a Ryzen 7 7735HS the script asks which of the first two to install: both
 `ryzen-klock` answers ahead. The keys `Super+F5` to `Super+F8` switch the
 profiles of tuned-next, so they do nothing without it.
 
+On a Ryzen 7 7735HS it also downloads a local model for OpenCode, LFM2.5 8B
+(4.8 GB). It starts on the first request and frees its memory after 10 idle minutes.
+
 lyks takes over at the next boot. `linux-lts`, if you install it, keeps the plain prompt,
 as a way in if lyks fails; `sudo lyks setup --undo` brings the old login screen
 back.

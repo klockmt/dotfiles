@@ -17,6 +17,8 @@ PORTABLE=${PORTABLE:-auto}
 
 # shellcheck source=own-projects.sh
 source "$HERE/own-projects.sh"
+# shellcheck source=local-llm.sh
+source "$HERE/local-llm.sh"
 
 CACHYOS_KEY=F3B607488DB35A47
 CACHYOS_MIRROR=https://mirror.cachyos.org/repo/x86_64/cachyos
@@ -705,6 +707,7 @@ main() {
     setup_shell
     install_opencode
     setup_harness
+    setup_local_llm
     setup_hypr
     setup_theme
     setup_keyboard

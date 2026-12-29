@@ -16,6 +16,9 @@ All notable changes to this repo are listed here. The format follows
   module, on an IdeaPad Slim 3 15ARP10.
 - `post-install.sh` installs [lyks](https://github.com/klockmt/lyks), the disk passphrase
   and login screens, in place of ly. `linux-lts` keeps the plain passphrase prompt.
+- `post-install.sh` sets up a local model for OpenCode on a Ryzen 7 7735HS
+  (LFM2.5 8B on llama.cpp, a 4.8 GB download). It uses no memory until the first
+  request, and frees it after 10 idle minutes.
 - The top bar shows the power mode in a circle of its own, on the right: a leaf for
   `Ultra-Saver`, scales for `Balanced`, a bolt for `Gaming-mode` and Tux for
   `Kernel-comp`. Its grey border ends in the colour of the mode, the one on
