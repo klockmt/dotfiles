@@ -40,9 +40,9 @@ window#waybar {
     background-image: linear-gradient(#000000, #000000), linear-gradient(160deg, #595959 60%, #0088ff 85%);
 }
 
-/* The scales are the widest icon: at 11px they sit almost a pixel to the left. */
+/* The font draws the scales larger and the bolt smaller than the leaf and Tux. These sizes make the four look alike. */
 #custom-power-mode.balanced {
-    font-size: 10px;
+    font-size: 9px;
 }
 
 #custom-power-mode.saver {
@@ -50,6 +50,7 @@ window#waybar {
 }
 
 #custom-power-mode.gaming {
+    font-size: 12px;
     background-image: linear-gradient(#000000, #000000), linear-gradient(160deg, #595959 60%, #ff3333 85%);
 }
 
