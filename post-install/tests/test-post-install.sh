@@ -766,8 +766,8 @@ for k in claude-code nodejs npm uv jq chromium ripgrep rustup docker docker-comp
 done
 check_grep "docker.socket is enabled" '^docker\.socket$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
 check_grep "the user is never put in the docker group (root by another name)" 'usermod.*docker|gpasswd.*docker' "$(cat post-install.sh own-projects.sh)" absent
-check "own projects: main asks first, then installs power tools and harness" "choose_power_tools setup_power_tools setup_harness" \
-    "$(grep -oE 'choose_power_tools|setup_power_tools|setup_harness' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
+check "own projects: main asks first, then installs power tools, ideactl and harness" "choose_power_tools setup_power_tools setup_ideactl setup_harness" \
+    "$(grep -oE 'choose_power_tools|setup_power_tools|setup_ideactl|setup_harness' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
 check "own projects: nothing AI is left in this repo" "" "$(cd ../ && ls -d harness setup tools 2>/dev/null)"
 
 op=$(mktemp -d)
@@ -792,7 +792,7 @@ check "power tools: 'both' on another CPU leaves ryzen-klock out" "tuned-next " 
 check_grep "power tools: ryzen-klock alone on another CPU is an error" '^ERROR: ryzen-klock only runs on a Ryzen 7 7735HS$' "$(power other ryzen-klock cache)"
 check_grep "power tools: an unknown value is an error that names it" "^ERROR: POWER_TOOLS is 'tuned', expected both, tuned-next or ryzen-klock\$" "$(power 7735hs tuned cache)"
 check_grep "power tools: an existing clone is updated" '^\+ git -C .*/cache/tuned-next pull --ff-only$' "$both"
-check_grep "power tools: tuned-next is built from its clone" '^\+ env -C .*/cache/tuned-next makepkg -sif --noconfirm$' "$both"
+check_grep "power tools: tuned-next is built from its clone" '^\+ env -C .*/cache/tuned-next RUSTUP_TOOLCHAIN=stable makepkg -sif --noconfirm$' "$both"
 check_grep "power tools: ryzen-klock gets ryzenadj from the AUR" '^\+ paru -S --needed ryzenadj-git ryzen_smu-dkms-git$' "$both"
 check_grep "power tools: ryzen-klock has ryzen_smu loaded at boot" '^\+ write /etc/modules-load\.d/ryzen_smu\.conf:$' "$both"
 check_grep "power tools: tuned-next alone does not load ryzen_smu" 'ryzen_smu\.conf' "$(power 7735hs tuned-next cache)" absent
@@ -807,6 +807,15 @@ fi
 
 check_grep "power tools: a dry run on a fresh machine shows the ryzen-klock install" '^\+ .*/ryzen-77735hs-klock/scripts/install$' "$fresh"
 check_grep "power tools: a dry run on a fresh machine reports nothing missing" '^WARN' "$fresh" absent
+
+# ideactl MODEL: the dry run on a laptop of that model
+echo 'IdeaPad Slim 3 15ARP10' > "$op/slim3"
+echo 'ThinkPad T14' > "$op/thinkpad"
+ideactl() { DRY_RUN=1 LAPTOP_MODEL=$op/$1 XDG_CACHE_HOME=$op/empty bash -c 'source ./post-install.sh; setup_ideactl' 2>&1; }
+check_grep "ideactl: built from its clone, with a toolchain rustup may not have yet" '^\+ env -C .*/ideactl/packaging RUSTUP_TOOLCHAIN=stable makepkg -sif --noconfirm$' "$(ideactl slim3)"
+check "ideactl: other laptops do not get it" "" "$(ideactl thinkpad)"
+check "ideactl: a machine that names no model does not stop the script" "" "$(ideactl missing; echo "${?/#0/}")"
+
 harness() { DRY_RUN=1 HOME=$op/home KLOCK_HARNESS_AGENTS=$1 bash -c 'source ./post-install.sh; setup_harness' 2>&1; }
 check_grep "harness: installs a fixed version of the npm package, with its tools" '^\+ npx --yes klock-harness@[0-9]+\.[0-9]+\.[0-9]+ --yes --tools --tailscale$' "$(harness '')"
 check_grep "harness: says how to use your own rules" 'set KLOCK_HARNESS_AGENTS and run again' "$(harness '')"

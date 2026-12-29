@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# The projects that live in their own repos: tuned-next, ryzen-klock and klock-harness.
+# The projects that live in their own repos: tuned-next, ryzen-klock, ideactl and klock-harness.
 # post-install.sh sources this file; run, sudo_run, say, warn and die come from there.
 
 OWN_PROJECTS=https://github.com/klockmt
@@ -43,14 +43,20 @@ fetch_project() {
     fi
 }
 
+# build_package NAME [DIR]: build and install the package whose PKGBUILD is in the clone, or in DIR of it.
+build_package() {
+    # -f: the package of an earlier run may still be in the clone. The toolchain is named because rustup has
+    # no default one on a fresh machine and refuses to run cargo; with a name, it downloads it.
+    if ! run env -C "${XDG_CACHE_HOME:-$HOME/.cache}/$1${2:+/$2}" RUSTUP_TOOLCHAIN=stable makepkg -sif --noconfirm; then
+        warn "$1: the package did not install; see the output above"
+        return 1
+    fi
+}
+
 setup_tuned_next() {
     say "tuned-next: power profiles Ultra-Saver, Balanced, Gaming-mode and Kernel-comp"
     fetch_project tuned-next || return 0
-    # -f: the package of an earlier run may still be in the clone.
-    if ! run env -C "${XDG_CACHE_HOME:-$HOME/.cache}/tuned-next" makepkg -sif --noconfirm; then
-        warn "tuned-next: the package did not install; see the output above"
-        return 0
-    fi
+    build_package tuned-next || return 0
     sudo_run tuned-next-setup || warn "tuned-next-setup failed: see the output above"
 }
 
@@ -65,6 +71,14 @@ setup_ryzen_klock() {
     if [[ $DRY_RUN == 1 && ! -d $dir ]]; then run "$dir/scripts/install"; return 0; fi
     if [[ ! -x $dir/scripts/install ]]; then warn "ryzen-klock: $dir/scripts/install missing; not installed"; return 0; fi
     DRY_RUN=$DRY_RUN "$dir/scripts/install" || warn "ryzen-klock install failed: see the output above"
+}
+
+# setup_ideactl: the laptop panel and its fan module, which only knows this model.
+setup_ideactl() {
+    grep -qsx 'IdeaPad Slim 3 15ARP10' "${LAPTOP_MODEL:-/sys/class/dmi/id/product_version}" || return 0
+    say "ideactl: laptop panel and fan control"
+    fetch_project ideactl || return 0
+    build_package ideactl packaging || return 0
 }
 
 # remove_legacy_ryzenadj: the udev rule, scripts and unit this repo used to ship; left in place they

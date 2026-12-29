@@ -51,7 +51,7 @@ PACKAGES=(
     claude-code claude-desktop nodejs npm chromium ripgrep
     # containers (docker.socket; the user stays out of the docker group, so docker needs sudo) and Python tools (uv)
     docker docker-compose uv
-    # cargo builds token-eco (klock-harness) and ryzen-klock; their rust-toolchain.toml makes rustup fetch stable
+    # cargo builds token-eco (klock-harness), ryzen-klock and ideactl; rustup fetches stable for them
     rustup
     # secret scan of git history before a push
     gitleaks
@@ -701,6 +701,7 @@ main() {
     setup_btrfs
     install_glue
     setup_power_tools
+    setup_ideactl
     setup_shell
     install_opencode
     setup_harness

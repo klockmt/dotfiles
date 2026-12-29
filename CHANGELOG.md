@@ -12,6 +12,8 @@ All notable changes to this repo are listed here. The format follows
   with the desktop, comes back after a crash and goes on after a logout, so a phone
   reaches it with no OpenCode window open. For this, user services now keep running
   after a logout (`loginctl enable-linger`).
+- `post-install.sh` installs [ideactl](https://github.com/klockmt/ideactl), with its fan
+  module, on an IdeaPad Slim 3 15ARP10.
 - The top bar shows the power mode in a circle of its own, on the right: a leaf for
   `Ultra-Saver`, scales for `Balanced`, a bolt for `Gaming-mode` and Tux for
   `Kernel-comp`. Its grey border ends in the colour of the mode, the one on
