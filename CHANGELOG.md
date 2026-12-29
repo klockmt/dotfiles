@@ -6,6 +6,20 @@ All notable changes to this repo are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
+First release. It sets up this Arch and Hyprland laptop from a fresh install: the post-install script, the Hyprland and power settings, the AI tools, and the fixes from a security audit.
+
+Tested: `check.sh` runs every shell test suite, all passing (shellcheck 0.12 clean). `post-install.sh` runs end to end with `DRY_RUN=1` without errors. The sudo password window was run with the real zenity and the real sudo on this laptop: it shows the command, hides the password, and gives nothing when cancelled. gitleaks found no secrets in the commits of this release.
+
+Known issues:
+- The full install was not run on a clean machine or in a VM. The CachyOS, SSH and klock-harness changes are checked only by simulated tests.
+- The ryzen-klock watt limits are not verified on this laptop.
+- The Hyprland session, lid close and battery behaviour were not tested on hardware for this release.
+- The CachyOS installer is pinned by SHA-256. When CachyOS publishes a new one, post-install stops until someone reads it and updates the sum.
+- klock-harness is pinned to 0.1.0; bump the pin with each of its releases.
+- Old commits carry the author e-mail of the account in their author field. The repo is private.
+
 ### Added
 
 - A notification names the power mode each time it changes (`hypr-power-border`).
