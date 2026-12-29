@@ -794,6 +794,8 @@ check_grep "power tools: an unknown value is an error that names it" "^ERROR: PO
 check_grep "power tools: an existing clone is updated" '^\+ git -C .*/cache/tuned-next pull --ff-only$' "$both"
 check_grep "power tools: tuned-next is built from its clone" '^\+ env -C .*/cache/tuned-next makepkg -sif --noconfirm$' "$both"
 check_grep "power tools: ryzen-klock gets ryzenadj from the AUR" '^\+ paru -S --needed ryzenadj-git ryzen_smu-dkms-git$' "$both"
+check_grep "power tools: ryzen-klock has ryzen_smu loaded at boot" '^\+ write /etc/modules-load\.d/ryzen_smu\.conf:$' "$both"
+check_grep "power tools: tuned-next alone does not load ryzen_smu" 'ryzen_smu\.conf' "$(power 7735hs tuned-next cache)" absent
 fresh=$(power 7735hs "" empty)
 for p in tuned-next ryzen-77735hs-klock; do
     check_grep "power tools: a fresh machine clones $p from beta" "^\+ git clone --branch beta https://github\.com/klockmt/$p\.git " "$fresh"

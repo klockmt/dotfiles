@@ -58,6 +58,8 @@ setup_ryzen_klock() {
     say "ryzen-klock: watt limits for each power profile"
     local dir=${XDG_CACHE_HOME:-$HOME/.cache}/ryzen-77735hs-klock
     run paru -S --needed ryzenadj-git ryzen_smu-dkms-git || { warn "ryzen-klock needs ryzenadj; not installed"; return 0; }
+    # The package does not load its module. ideactl reads the CPU watts through it too.
+    echo ryzen_smu | write_root /etc/modules-load.d/ryzen_smu.conf 644
     fetch_project ryzen-77735hs-klock || return 0
     # Under DRY_RUN on a fresh machine the clone above was only printed.
     if [[ $DRY_RUN == 1 && ! -d $dir ]]; then run "$dir/scripts/install"; return 0; fi

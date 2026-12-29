@@ -31,6 +31,8 @@ All notable changes to this repo are listed here. The format follows
 
 ### Fixed
 
+- `post-install.sh` has the `ryzen_smu` module loaded at boot when it installs
+  ryzen-klock. Before, only a file made by hand on this laptop did.
 - The laptop no longer stays in `Ultra-Saver` when the lid is closed on a low battery
   and opened again on the charger: the profile from before comes back.
 - The icons in the top bar have the same size. The wide ones, such as Wi-Fi and the
