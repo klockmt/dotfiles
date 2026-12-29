@@ -57,3 +57,7 @@ Nothing personal is committed. Values such as paths, serials or tokens go in
 `.env` (ignored by git); [.env.example](.env.example) lists the names.
 
 Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

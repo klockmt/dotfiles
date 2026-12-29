@@ -6,6 +6,10 @@ All notable changes to this repo are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- MIT license.
+
 ## [0.1.0] - 2026-12-28
 
 First release. It sets up this Arch and Hyprland laptop from a fresh install: the post-install script, the Hyprland and power settings, the AI tools, and the fixes from a security audit.
