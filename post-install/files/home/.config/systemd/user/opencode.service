@@ -1,0 +1,21 @@
+# Keeps OpenCode's server up, so a phone on the tailnet reaches it with no OpenCode window open.
+[Unit]
+Description=OpenCode server
+
+[Service]
+ExecStart=%h/.opencode/bin/opencode serve --service
+# A clean exit too: when an OpenCode window already started a server, this one exits at once. It keeps
+# trying and takes over when that server ends.
+Restart=always
+RestartSec=30
+# Stop only the server, not the persistent terminals it opened.
+KillMode=process
+# The default, stop, would end the server and every session when one build runs out of memory.
+OOMPolicy=continue
+# fish sets it for terminals; the agents' playwright-cli needs it here.
+Environment=PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/bin/chromium
+
+[Install]
+# Not default.target: that can come before Hyprland gives the display to the user manager, and the
+# agents' sudo window needs it.
+WantedBy=graphical-session.target

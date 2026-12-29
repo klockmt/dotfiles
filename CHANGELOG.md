@@ -6,6 +6,66 @@ All notable changes to this repo are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+A fresh machine now comes out of `post-install.sh` like the laptop in use: login screen, laptop panel, local model and desktop included.
+
+Tested:
+- `check.sh` runs every test suite, all passing.
+- The full install ran in a VM, from a clean Arch Linux with an encrypted disk that names itself as this laptop: it finished, and a second run changed no file in `/etc`. After a reboot, lyks asked for the disk passphrase and the login, Hyprland opened with this configuration, and `linux-lts` started from the plain passphrase prompt.
+- On the laptop: the scheduler with the four power profiles, the power mode in the top bar, and the charger unplugged with the lid closed for a few seconds.
+
+Known issues:
+- Not tested: the whole 10 minutes unplugged with the lid closed, the low battery fix with a real lid and battery, and the scheduler after a suspend.
+- A VM cannot show the fan control, the ryzen-klock watt limits or an answer from the local model. There, the ryzen-klock service fails for lack of the real hardware. The laptop runs all three, set up before this script did it.
+- `paru` asks "Proceed to review?" for each AUR package. Answering no cancels that package; the script warns and goes on.
+- The CachyOS installer is pinned by SHA-256. When CachyOS publishes a new one, post-install stops until someone reads it and updates the sum.
+
+### Added
+
+- OpenCode's server stays up by itself (`opencode.service`, a user unit): it starts
+  with the desktop, comes back after a crash and goes on after a logout, so a phone
+  reaches it with no OpenCode window open. For this, user services now keep running
+  after a logout (`loginctl enable-linger`).
+- `post-install.sh` installs [ideactl](https://github.com/klockmt/ideactl), with its fan
+  module, on an IdeaPad Slim 3 15ARP10.
+- `post-install.sh` installs [lyks](https://github.com/klockmt/lyks), the disk passphrase
+  and login screens, in place of ly. `linux-lts` keeps the plain passphrase prompt.
+- `post-install.sh` sets up a local model for OpenCode on a Ryzen 7 7735HS
+  (LFM2.5 8B on llama.cpp, a 4.8 GB download). It uses no memory until the first
+  request, and frees it after 10 idle minutes.
+- The top bar shows the power mode in a circle of its own, on the right: a leaf for
+  `Ultra-Saver`, scales for `Balanced`, a bolt for `Gaming-mode` and Tux for
+  `Kernel-comp`. Its grey border ends in the colour of the mode, the one on
+  the focused window.
+
+### Changed
+
+- `post-install.sh` installs klock-harness 0.2.0 instead of 0.1.0. It sets up OpenCode
+  only: Claude Code is still installed, because OpenCode reaches Claude through it, but
+  gets no rules, hooks, plugins or skills.
+- With the lid closed, losing the charger suspends the laptop after 10 minutes instead
+  of at once, so a loose plug or a short power cut no longer takes it off the network.
+  Closing the lid on battery still suspends at once.
+- OpenCode comes from its official installer, in `~/.opencode/bin`, instead of pacman,
+  so `opencode upgrade` and `/update` work. `post-install.sh` removes the pacman
+  package when it finds it. A full system update no longer updates OpenCode.
+- The CPU scheduler (`scx_lavd`) follows the power profile: it saves power in
+  `Ultra-Saver`, balances in `Balanced` and goes for speed in `Gaming-mode` and
+  `Kernel-comp`. It used to go for speed all the time, on battery too. It runs from
+  `scx.service` instead of `scx_loader`, so `scxctl` no longer controls it.
+
+### Fixed
+
+- `post-install.sh` sets up Hyprland on a machine where nobody has logged in yet. It
+  used to skip all of it, with a warning, until it was run again after the first login.
+- `post-install.sh` has the `ryzen_smu` module loaded at boot when it installs
+  ryzen-klock. Before, only a file made by hand on this laptop did.
+- The laptop no longer stays in `Ultra-Saver` when the lid is closed on a low battery
+  and opened again on the charger: the profile from before comes back.
+- The icons in the top bar have the same size. The wide ones, such as Wi-Fi and the
+  battery, used to be drawn smaller than the others.
+
 ## [0.1.1] - 2026-12-28
 
 Adds the MIT license. Nothing changes in the scripts or the configuration.

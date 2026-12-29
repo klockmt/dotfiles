@@ -1,9 +1,23 @@
 #!/bin/sh
-# Run by lid-unplugged.service when the charger changes: suspend if the lid is closed and the
-# laptop is now on battery. logind normally does it first: while the lid is closed it looks at the
-# charger again after any event it receives, but a charger change is not one of them.
-sleep 5
-systemd-ac-power
-[ $? -eq 1 ] || exit 0
-closed=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager LidClosed)
-if [ "$closed" = "b true" ]; then systemctl suspend; fi
+# Run by lid-unplugged.service, which holds logind's lid switch: logind suspends a closed laptop
+# within 1 s of the charger going away. Here it gets 10 minutes for the charger to come back (loose
+# plug, short power cut) and suspends after that. On battery with the lid open this ends, and logind
+# suspends as soon as the lid closes.
+grace=600
+left=0
+while sleep 5; do
+    systemd-ac-power
+    on_battery=$? # 1 on battery, 0 on the charger
+    closed=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager LidClosed)
+    if [ "$on_battery" -ne 1 ]; then
+        # Only a lid already closed on the charger gets the wait: closed after unplugging, the laptop
+        # may be going into a bag.
+        if [ "$closed" = "b true" ]; then left=$grace; else left=0; fi
+    elif [ "$closed" != "b true" ]; then
+        exit 0
+    elif [ "$left" -le 0 ]; then
+        systemctl suspend
+    else
+        left=$((left - 5))
+    fi
+done

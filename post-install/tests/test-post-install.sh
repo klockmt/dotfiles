@@ -120,36 +120,81 @@ check_grep "lid: on battery, closing it suspends" '^HandleLidSwitch=suspend$' "$
 for k in HandleLidSwitchExternalPower HandleLidSwitchDocked; do
     check_grep "lid: $k is ignored" "^$k=ignore\$" "$lid_conf"
 done
-# lid-unplugged: logind gets no event when the charger changes, so unplugging with the lid closed has its own rule.
+# lid-unplugged: a closed laptop waits 10 minutes for the charger. The fake sleep moves to the next line of
+# $lu/ticks ("<not on ac> <lid closed>", 5 s each) and stops the script after the last one.
 lu=$(mktemp -d)
-cat > "$lu/busctl" <<'EOF'
+cat > "$lu/sleep" <<'EOF'
 #!/bin/sh
-echo "b $LID_CLOSED"
+echo x >> "$LU/passed"
+[ "$(wc -l < "$LU/passed")" -le "$(wc -l < "$LU/ticks")" ] || kill "$PPID"
+EOF
+cat > "$lu/tick" <<'EOF'
+#!/bin/sh
+sed -n "$(wc -l < "$LU/passed")p" "$LU/ticks" | cut -d' ' -f"$1"
 EOF
 cat > "$lu/systemd-ac-power" <<'EOF'
 #!/bin/sh
-exit "$NOT_ON_AC"
+exit "$(tick 1)"
 EOF
-printf '#!/bin/sh\n:\n' > "$lu/sleep"
+cat > "$lu/busctl" <<'EOF'
+#!/bin/sh
+echo "b $(tick 2)"
+EOF
 cat > "$lu/systemctl" <<'EOF'
 #!/bin/sh
-echo "systemctl $*"
+echo "$* at $(wc -l < "$LU/passed")"
 EOF
 chmod +x "$lu"/*
-unplugged() { PATH="$lu:$PATH" LID_CLOSED=$1 NOT_ON_AC=$2 sh files/usr/local/bin/lid-unplugged 2>&1; }
-check "lid: unplugged while closed suspends" "systemctl suspend" "$(unplugged true 1)"
-check "lid: unplugged while open stays on" "" "$(unplugged false 1)"
-check "lid: closed with the charger back stays on" "" "$(unplugged true 0)"
+# unplugged "<not on ac> <lid closed>" TICKS ...: what the script did and at which tick; "released" when it ended.
+unplugged() {
+    local i
+    : > "$lu/passed"
+    : > "$lu/ticks"
+    while (($#)); do
+        for ((i = 0; i < $2; i++)); do echo "$1" >> "$lu/ticks"; done
+        shift 2
+    done
+    { LU=$lu PATH="$lu:$PATH" timeout 20 sh files/usr/local/bin/lid-unplugged && echo "released at $(wc -l < "$lu/passed")"; } 2>/dev/null | xargs
+}
+check "lid: unplugged while closed stays on for 10 minutes" "" "$(unplugged '0 true' 1 '1 true' 120)"
+check "lid: unplugged while closed suspends after 10 minutes" "suspend at 122" "$(unplugged '0 true' 1 '1 true' 121)"
+check "lid: the charger back in time cancels it, and the next time counts from zero" "" \
+    "$(unplugged '0 true' 1 '1 true' 100 '0 true' 1 '1 true' 100)"
+check "lid: closed right after unplugging suspends without the wait" "suspend at 2" "$(unplugged '0 false' 1 '1 true' 1)"
+check "lid: opened during the wait hands the lid back to logind" "released at 12" "$(unplugged '0 true' 1 '1 true' 10 '1 false' 5)"
+check "lid: unplugged while open hands the lid back to logind" "released at 2" "$(unplugged '0 false' 1 '1 false' 5)"
+check "lid: on the charger it keeps watching" "" "$(unplugged '0 true' 50 '0 false' 50)"
 rm -rf "$lu"
 lu_rule=files/etc/udev/rules.d/90-lid-unplugged.rules
 check "lid: the udev rule is valid" 0 "$(udevadm verify "$lu_rule" >/dev/null 2>&1; echo $?)"
 check_grep "lid: a charger change starts the service" 'ENV\{POWER_SUPPLY_TYPE\}=="Mains", RUN\+="/usr/bin/systemctl --no-block start lid-unplugged\.service"' "$(cat "$lu_rule" 2>/dev/null)"
-check_grep "lid: the service runs the script" '^ExecStart=/usr/local/bin/lid-unplugged$' "$(cat files/etc/systemd/system/lid-unplugged.service 2>/dev/null)"
+lu_unit=$(cat files/etc/systemd/system/lid-unplugged.service 2>/dev/null)
+# logind suspends within 1 s of the charger going away: only its lid lock, taken before that, stops it.
+check_grep "lid: the service holds logind's lid switch while the script runs" '^ExecStart=/usr/bin/systemd-inhibit --what=handle-lid-switch .*/usr/local/bin/lid-unplugged$' "$lu_unit"
+check_grep "lid: the service starts at boot, before any charger change" '^WantedBy=multi-user\.target$' "$lu_unit"
+check_grep "lid: the service is enabled" '^lid-unplugged\.service$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
 lu_glue=$(DRY_RUN=1 bash -c 'source ./post-install.sh; put_file() { echo "put $2 $3"; }; install_user_files() { :; }; install_glue' 2>&1)
 for f in '/etc/udev/rules.d/90-lid-unplugged.rules 644' '/etc/systemd/system/lid-unplugged.service 644' '/usr/local/bin/lid-unplugged 755'; do
     check_grep "lid: install_glue installs ${f% *}" "^put $f\$" "$lu_glue"
 done
 check_grep "lid: udev and systemd read the new files" 'daemon-reload.*udevadm control --reload' "$(tr '\n' ' ' <<<"$lu_glue")"
+
+# scheduler: scx_lavd follows the CPU energy preference that every tuned profile sets.
+sx=$(cat files/etc/systemd/system/scx.service.d/10-power-profile.conf 2>/dev/null)
+check_grep "scheduler: scx.service runs scx_lavd" '^Environment=SCX_SCHEDULER_OVERRIDE=scx_lavd$' "$sx"
+check_grep "scheduler: it follows the power profile" '^Environment=SCX_FLAGS_OVERRIDE=--autopower$' "$sx"
+# With the bus it asks tuned-ppd, and gives up for good at the "unknown" of Kernel-comp.
+check_grep "scheduler: it cannot reach the power slider" '^Environment=DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent$' "$sx"
+check_grep "scheduler: install_glue installs the drop-in" '^put /etc/systemd/system/scx\.service\.d/10-power-profile\.conf 644$' "$lu_glue"
+check_grep "scheduler: scx.service is enabled" '^scx\.service$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
+check_grep "scheduler: scx_loader is not enabled next to it" '^scx_loader' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")" absent
+sl=$(mktemp -d); touch "$sl/scx_loader.toml"
+scx_steps() { DRY_RUN=1 SCX_LOADER_CONF="$sl/scx_loader.toml" bash -c 'source ./post-install.sh; remove_scx_loader' 2>&1; }
+check "scheduler: the old loader is stopped and its config removed" \
+    "+ sudo systemctl disable --now scx_loader.service"$'\n'"+ sudo rm -f $sl/scx_loader.toml" "$(scx_steps)"
+rm "$sl/scx_loader.toml"
+check "scheduler: nothing to remove on a new machine" "" "$(scx_steps)"
+rm -r "$sl"
 
 ra=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_remote_access' 2>&1)
 check_grep "remote access: sshd starts at boot" 'systemctl enable sshd' "$ra"
@@ -162,6 +207,7 @@ check_grep "remote access: firewall is on" 'systemctl enable --now firewalld' "$
 check_grep "remote access: ssh is closed to the local network" 'firewall-cmd --permanent --zone=public --remove-service=ssh' "$ra"
 check_grep "remote access: only the tailnet interface is trusted" 'firewall-cmd --permanent --zone=trusted --add-interface=tailscale0' "$ra"
 check_grep "remote access: nothing re-opens ssh to the LAN" '--add-service=ssh' "$ra" absent
+check_grep "remote access: user services stay up after logout" '^\+ loginctl enable-linger$' "$ra"
 check_grep "remote access: firewalld is in PACKAGES" '^firewalld$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "remote access: main runs it" '^    setup_remote_access$' "$(sed -n '/^main()/,/^}/p' post-install.sh)"
 check_grep "playwright-cli: the shell drives the system Chromium" '^set -gx PLAYWRIGHT_MCP_EXECUTABLE_PATH /usr/bin/chromium$' "$(cat files/home/.config/fish/conf.d/playwright.fish 2>/dev/null)"
@@ -272,6 +318,19 @@ check_grep "xwayland: the session start sets the X11 text size" '^  hl\.exec_cmd
 check "xwayland: the X11 text size is 96 dpi times the monitor scale" \
     "$(hypr_scale <<<'    scale    = "auto",' | awk '{ printf "%d", 96 * $3 }')" "$(sed -n 's/.*Xft\.dpi: \([0-9]*\).*/\1/p' <<<"$xw")"
 check "xwayland: applying twice changes nothing" "$xw" "$(hypr_xwayland <<<"$xw")"
+# hypr_first HOME [DRY_RUN]: setup_hypr for a user who never started Hyprland, so has no hyprland.lua yet
+hf=$(mktemp -d)
+printf '    force_default_wallpaper = -1,\n    kb_layout  = "us",\n' > "$hf/example.lua"
+hypr_first() { mkdir -p "$hf/$1"; HOME=$hf/$1 DRY_RUN=${2:-0} HYPR_EXAMPLE=${3:-$hf/example.lua} bash -c 'source ./post-install.sh; setup_hypr' 2>&1; }
+hypr_first new >/dev/null
+check_grep "hypr: before the first login, the config starts from Hyprland's example" 'kb_layout  = "br"' "$(cat "$hf/new/.config/hypr/hyprland.lua" 2>&1)"
+first=$(cat "$hf/new/.config/hypr/hyprland.lua" 2>/dev/null); hypr_first new >/dev/null
+check "hypr: a second run changes nothing" "$first" "$(cat "$hf/new/.config/hypr/hyprland.lua" 2>/dev/null)"
+check_grep "hypr: a dry run before the first login says so" "^\\+ install -Dm644 $hf/example.lua " "$(hypr_first dry 1)"
+check "hypr: ... and writes nothing" "" "$(ls -A "$hf/dry")"
+check_grep "hypr: without the example it only warns" '^WARN: .*Hyprland config skipped' "$(hypr_first none 0 "$hf/missing.lua")"
+rm -rf "$hf"
+
 check_grep "xwayland: hypr_xwayland is part of setup_hypr" '\| hypr_xwayland ' "$(sed -n '/^setup_hypr()/,/^}/p' post-install.sh)"
 check_grep "xwayland: xrdb is installed" ' xorg-xrdb ' " ${PACKAGES[*]} "
 for p in gparted xorg-xhost ntfsprogs dosfstools mtools; do
@@ -293,7 +352,14 @@ check_grep "waybar bar sits at the top" '"position": "top"' "$(cat $wb)"
 check_grep "waybar left: workspaces" '"modules-left": \[[^]]*"hyprland/workspaces"' "$(cat $wb)"
 check_grep "waybar left: audio module" '"modules-left": \[[^]]*"custom/audio"' "$(cat $wb)"
 check_grep "waybar centre: clock" '"modules-center": \["clock"\]' "$(cat $wb)"
-check_grep "waybar right: cpu temp, ram, network, battery" '"modules-right": \[[^]]*"temperature", "memory", "network", "battery"\]' "$(cat $wb)"
+check_grep "waybar right: the power mode in its own pill, then the status pill" '"modules-right": \["custom/power-mode", "group/status"\]' "$(cat $wb)"
+check_grep "waybar status pill: cpu temp, ram, network, battery" '"modules": \["temperature", "memory", "network", "battery"\]' "$(cat $wb)"
+check_grep "waybar status and power mode are pills like the other groups" '#custom-power-mode, #status \{[^}]*border-radius: 12px;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
+check_grep "waybar power mode is a circle: 20px and the 2px borders make the 24px of the bar" '#custom-power-mode \{ *padding: 0; *min-width: 20px;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
+check "waybar power mode border is the grey of the other pills in every mode" 4 "$(grep -c 'linear-gradient(160deg, #595959 60%, #[0-9a-f]* 85%);$' files/home/.config/waybar/style.css)"
+icon_size() { sed -n "/^#custom-power-mode$1 {/,/}/p" files/home/.config/waybar/style.css | sed -n 's/.*font-size: \([0-9]*\)px;$/\1/p'; }
+check "waybar power mode icons look the same size: leaf and Tux 11px, scales 9px, bolt 12px" "11 9 12" "$(icon_size '') $(icon_size .balanced) $(icon_size .gaming)"
+check_grep "waybar status icons keep the 6px gap inside the group" '#memory, #network, #battery \{ *margin-left: 6px;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
 check_grep "waybar temperature reads the k10temp sensor by name" '"hwmon-by-name": "k10temp"' "$(cat $wb)"
 check_grep "waybar clock shows weekday, day and time, no pipe" '"format": "\{:%a %d %H:%M\}"' "$(cat $wb)"
 check_grep "waybar active workspace is white, not blue" '#workspaces button\.active \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
@@ -315,9 +381,11 @@ check_grep "waybar clock padding is 6px each side (old 10px test replaced)" '^  
 check_grep "waybar battery padding is 6px each side" '^    padding: 0 6px;$' "$(sed -n '/^#battery {/,/}/p' files/home/.config/waybar/style.css)"
 check_grep "waybar groups are full pills (round ends, no straight sides)" '^    border-radius: 12px;$' "$(sed -n '/^\.modules-left,/,/^}/p' files/home/.config/waybar/style.css)"
 check_grep "waybar workspace buttons are full pills" '^    border-radius: 999px;$' "$(sed -n '/^#workspaces button {/,/}/p' files/home/.config/waybar/style.css)"
-check_grep "waybar uses the JetBrains Mono Nerd Font Mono" 'JetBrainsMono Nerd Font Mono' "$(cat files/home/.config/waybar/style.css)"
-check_grep "waybar text uses the system monospace font" '^ *font-family: "JetBrainsMono Nerd Font Mono", monospace;' "$(cat files/home/.config/waybar/style.css)"
+check_grep "waybar uses the system font, in the variant that does not squeeze icons into one letter" '^ *font-family: "JetBrainsMono Nerd Font Propo", monospace;' "$(cat files/home/.config/waybar/style.css)"
 check_grep "waybar centre clock is white" '#clock \{[^}]*color: #ffffff;' "$(tr '\n' ' ' < files/home/.config/waybar/style.css)"
+bar_formats=$(grep -E '"format(-[a-z]+)?": ' $wb | grep -vE 'format-icons|"\{icon\}"|%H:%M')
+check "waybar: every icon next to a value has its own size and rise" "$(wc -l <<<"$bar_formats")" \
+    "$(grep -cE "\": \"<span size='[0-9.]+pt' rise='[0-9.]+pt'>[^<]+</span>" <<<"$bar_formats")"
 check_grep "waybar audio module runs the audio script" '"exec": "\$HOME/.local/bin/waybar-audio"' "$(cat $wb)"
 check "waybar audio script is executable" 0 "$(exit_code_of test -x files/home/.local/bin/waybar-audio)"
 # Floating look: the bar is transparent and each group is a rounded pill.
@@ -345,16 +413,18 @@ EOF
 chmod +x "$fake/wpctl" "$fake/pactl"
 i_spk=$''; i_hp=$''; i_bt=$''; i_mute=$''
 audio=$(PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "laptop speaker shows the speaker icon and the percentage" "\"text\":\"$i_spk  40%\"" "$audio"
+check_grep "laptop speaker shows the speaker icon and the percentage" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_spk</span> 40%\"" "$audio"
 check_grep "audio module names the device in the tooltip" 'Ryzen HD Audio Controller Analog Stereo' "$audio"
 check_grep "audio module has no level bar" '█' "$audio" absent
 check_grep "audio module is not muted by default" '"class":""' "$audio"
 audio=$(FAKE_PORT=analog-output-headphones PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "wired headphones show the headphones icon" "\"text\":\"$i_hp  40%\"" "$audio"
+check_grep "wired headphones show the headphones icon" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_hp</span> 40%\"" "$audio"
 audio=$(FAKE_NODE=bluez_output.AA_BB_CC_DD_EE_FF.1 PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "bluetooth output shows the bluetooth icon" "\"text\":\"$i_bt  40%\"" "$audio"
+check_grep "bluetooth output shows the bluetooth icon" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_bt</span> 40%\"" "$audio"
 audio=$(FAKE_MUTE=' [MUTED]' PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)
-check_grep "audio module marks mute with the muted icon" "\"text\":\"$i_mute  40%\".*\"class\":\"muted\"" "$audio"
+check_grep "audio module marks mute with the muted icon" "\"text\":\"<span size='[0-9.]+pt' rise='[0-9.]+pt'>$i_mute</span> 40%\".*\"class\":\"muted\"" "$audio"
+printf '#!/bin/sh\nexit 1\n' > "$fake/wpctl"
+check_grep "no sound output shows the muted icon in the same size" ">$i_mute</span>\".*\"class\":\"disconnected\"" "$(PATH="$fake:$PATH" bash files/home/.local/bin/waybar-audio)"
 rm -rf "$fake"
 check_grep "JetBrains Mono Nerd Font is in PACKAGES" '^ttf-jetbrains-mono-nerd$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "Symbols Nerd Font is no longer in PACKAGES" '^ttf-nerd-fonts-symbols$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
@@ -453,6 +523,51 @@ check "power border: leaves no gdbus behind" gone "$(if kill -0 "$(cat "$pf/gdbu
 flock "$pf/hypr/inst/power-border.lock" env PF="$pf" PATH="$pf/bin:$PATH" XDG_RUNTIME_DIR="$pf" HYPRLAND_INSTANCE_SIGNATURE=inst timeout 20 bash "$pb"
 check "power border: a second listener on the same Hyprland quits" "0 " "$? $(cat "$pf/evals")"
 rm -rf "$pf"
+
+# Power mode pill: waybar-power-mode shows an icon by tuned profile, with the border colour of the focused window.
+pm=files/home/.local/bin/waybar-power-mode
+mode_json() { bash -c 'source "$1"; module_for "$2"' _ "$pm" "$1"; }
+check "power mode: Ultra-Saver is a leaf" '{"text":"\uf06c","tooltip":"Ultra-Saver","class":"saver"}' "$(mode_json Ultra-Saver)"
+check "power mode: Balanced is a pair of scales" '{"text":"\uf24e","tooltip":"Balanced","class":"balanced"}' "$(mode_json Balanced)"
+check "power mode: Gaming-mode is a bolt" '{"text":"\uf0e7","tooltip":"Gaming-mode","class":"gaming"}' "$(mode_json Gaming-mode)"
+check "power mode: Kernel-comp is Tux" '{"text":"\uebc6","tooltip":"Kernel-comp","class":"kernel"}' "$(mode_json Kernel-comp)"
+check "power mode: the stock profiles look like ours" "saver balanced gaming" \
+    "$(for p in powersave balanced throughput-performance; do mode_json "$p" | jq -r .class; done | xargs)"
+check "power mode: another profile or none hides the pill" '{"text":""} {"text":""}' "$(mode_json other) $(mode_json '')"
+check_grep "waybar runs the power mode script" '"exec": "\$HOME/.local/bin/waybar-power-mode"' "$(cat $wb)"
+check "power mode script is executable" 0 "$(exit_code_of test -x $pm)"
+pill_colour() { sed -n "/^#custom-power-mode$1 {/,/}/p" files/home/.config/waybar/style.css | sed -n 's/.*, #\([0-9a-f]*\) 85%);$/\1/p'; }
+border_colour() { border "$1" | sed -n 's/.*rgba(\([0-9a-f]\{6\}\)ff)" }, angle.*/\1/p'; }
+for m in saver:Ultra-Saver gaming:Gaming-mode kernel:Kernel-comp; do
+    check "power mode: ${m#*:} has the colour of the window border" "$(border_colour "${m#*:}")" "$(pill_colour ".${m%%:*}")"
+done
+check_grep "power mode: Balanced has the colour of the normal window border" "rgba\($(pill_colour '')ff\)" "$(sed -n '/^hypr_active_border()/,/^}/p' post-install.sh)"
+
+pf=$(mktemp -d); mkdir "$pf/bin"
+cat > "$pf/bin/busctl" <<'EOF'
+#!/usr/bin/env bash
+[[ -s $PF/profile ]] || exit 1
+printf '{"type":"s","data":["%s"]}\n' "$(cat "$PF/profile")"
+EOF
+cat > "$pf/bin/gdbus" <<'EOF'
+#!/usr/bin/env bash
+said() { for _ in {1..100}; do [[ $(wc -l < "$PF/out") -ge $1 ]] && return 0; sleep 0.05; done; }
+echo $$ > "$PF/gdbus.pid"
+echo 'Monitoring signals on object /Tuned owned by com.redhat.tuned'
+echo Balanced > "$PF/profile"; echo 'The name com.redhat.tuned is owned by :1.17'; said 1
+echo Gaming-mode > "$PF/profile"; echo "/Tuned: com.redhat.tuned.control.profile_changed ('Gaming-mode', true, 'OK')"; said 2
+rm "$PF/profile"; echo 'The name com.redhat.tuned does not have an owner'
+exec sleep 60
+EOF
+chmod +x "$pf"/bin/*; : > "$pf/out"
+PF="$pf" PATH="$pf/bin:$PATH" bash "$pm" > "$pf/out" & pm_pid=$!
+for _ in {1..100}; do [[ $(wc -l < "$pf/out") -ge 3 ]] && break; sleep 0.05; done
+check "power mode: start, switch and tuned gone each update the pill" "balanced gaming null" "$(jq -r .class "$pf/out" | xargs)"
+{ kill -KILL "$pm_pid"; wait "$pm_pid"; } 2>/dev/null
+for _ in {1..40}; do kill -0 "$(cat "$pf/gdbus.pid")" 2>/dev/null || break; sleep 0.05; done
+check "power mode: leaves no gdbus behind, even when killed" gone "$(if kill -0 "$(cat "$pf/gdbus.pid")" 2>/dev/null; then echo running; else echo gone; fi)"
+rm -rf "$pf"
+
 pb_hypr=$(hypr_compact <<<"$wb_hypr" | hypr_power_border)
 check_grep "hypr autostart runs the power border" '^  hl\.exec_cmd\("\$HOME/\.local/bin/hypr-power-border"\)$' "$pb_hypr"
 check "hypr autostart adds the power border once" "$pb_hypr" "$(hypr_power_border <<<"$pb_hypr")"
@@ -491,9 +606,19 @@ check "lid: opening brings back the profile from before the first close" \
 : > "$ld/calls"
 lid open
 check "lid: a second open changes nothing" "" "$(cat "$ld/calls")"
+# tuned-next's low battery check goes to the saver by itself and brings the profile back on the charger.
+for saver in Ultra-Saver powersave; do
+    echo "$saver" > "$ld/active"
+    lid close
+    echo Gaming-mode > "$ld/active"
+    : > "$ld/calls"
+    lid open
+    check "lid: closed in $saver, opening keeps the profile the charger brought back" "" "$(cat "$ld/calls")"
+done
 # acpid keeps one event and one action per file: with two pairs, the last one wins and closing did nothing.
 check "lid: the acpid rule holds one event" 1 "$(grep -c '^event=' files/etc/acpi/events/lid)"
 lid_rule() { sed -n 's/^action=//p' files/etc/acpi/events/lid | tail -1 | sed "s|/usr/local/bin/|sh files/usr/local/bin/|; s|%e|$1|"; }
+echo Balanced > "$ld/active"
 for e in 'button/lid LID close' 'button/lid LID open'; do
     : > "$ld/calls"
     PATH="$ld/bin:$PATH" LID_CALLS="$ld/calls" LID_STATE="$ld/state" TUNED_ACTIVE="$ld/active" sh -c "$(lid_rule "$e")"
@@ -623,20 +748,56 @@ for bad in 0 abc 481 -5 08; do
     check "agent-root: rejects $bad minutes" 2 "$(ar start "$bad" >/dev/null; echo $?)"
 done
 check_grep "tmux is in PACKAGES (agent-root)" '^tmux$' "$(printf '%s\n' "${PACKAGES[@]}")"
-check_grep "keyring: gnome-keyring is in PACKAGES (unlocked at login by ly's PAM)" '^gnome-keyring$' "$(printf '%s\n' "${PACKAGES[@]}")"
+check_grep "keyring: gnome-keyring is in PACKAGES (unlocked at login by the login screen's PAM)" '^gnome-keyring$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "keyring: seahorse is in PACKAGES (view and edit saved secrets)" '^seahorse$' "$(printf '%s\n' "${PACKAGES[@]}")"
 check_grep "keyring: the daemon socket is a user unit" '^gnome-keyring-daemon\.socket$' "$(printf '%s\n' "${USER_UNITS[@]}")"
+
+# OpenCode's server: a user unit keeps it up, for the phone too.
+oc_unit=$(cat files/home/.config/systemd/user/opencode.service 2>/dev/null)
+check_grep "opencode: the server is a user unit" '^opencode\.service$' "$(printf '%s\n' "${USER_UNITS[@]}")"
+check_grep "opencode: it comes back after any exit, a clean one too" '^Restart=always$' "$oc_unit"
+check_grep "opencode: a restart leaves the open terminals alone" '^KillMode=process$' "$oc_unit"
+check_grep "opencode: a build killed for lack of memory does not stop the server" '^OOMPolicy=continue$' "$oc_unit"
+check_grep "opencode: it starts with the desktop, whose display the sudo window needs" '^WantedBy=graphical-session\.target$' "$oc_unit"
+check_grep "opencode: playwright-cli finds Chromium" '^Environment=PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/bin/chromium$' "$oc_unit"
+check_grep "opencode: the unit runs the official build" '^ExecStart=%h/\.opencode/bin/opencode serve --service$' "$oc_unit"
+check_grep "opencode: the pacman build, which cannot update itself, is not installed" '^opencode$' "$(printf '%s\n' "${PACKAGES[@]}")" absent
+check "opencode: main installs it before the harness and the services that use it" "install_opencode setup_harness enable_units" \
+    "$(sed -n '/^main()/,/^}/p' post-install.sh | grep -oE 'install_opencode|setup_harness|enable_units' | tr '\n' ' ' | sed 's/ $//')"
+# A fake curl hands over an installer that writes the program where the real one does.
+oc=$(mktemp -d); mkdir "$oc/bin" "$oc/home"
+cat > "$oc/installer" <<'EOF'
+echo "installer ran: $*"
+mkdir -p "$HOME/.opencode/bin"; printf '#!/bin/sh\necho official\n' > "$HOME/.opencode/bin/opencode"; chmod +x "$HOME/.opencode/bin/opencode"
+EOF
+printf '#!/bin/sh\n[ -z "$FAKE_OFFLINE" ] || exit 6\ncp "%s" "$4"\n' "$oc/installer" > "$oc/bin/curl"
+printf '#!/bin/sh\n[ -n "$FAKE_PACMAN_OPENCODE" ]\n' > "$oc/bin/pacman"
+printf '#!/bin/sh\necho "sudo $*"\n' > "$oc/bin/sudo"
+chmod +x "$oc"/bin/*
+opencode_step() { HOME=$oc/home TMPDIR=$oc PATH="$oc/bin:$PATH" DRY_RUN=${1:-0} bash -c 'source ./post-install.sh; install_opencode' 2>&1; }
+check_grep "opencode: a dry run only prints the official installer" '^\+ curl -fsSL https://opencode\.ai/v2/install -o ' "$(opencode_step 1)"
+check "opencode: a dry run writes nothing" "" "$(ls -A "$oc/home")"
+res=$(FAKE_OFFLINE=1 FAKE_PACMAN_OPENCODE=1 opencode_step); rc=$?
+check "opencode: a failed download does not stop the script" 0 "$rc"
+check_grep "opencode: ... it warns" '^WARN: OpenCode was not installed' "$res"
+check_grep "opencode: ... and keeps the pacman build" '^sudo ' "$res" absent
+check_grep "opencode: the installer leaves the shell files alone" '^installer ran: --no-modify-path$' "$(opencode_step)"
+check "opencode: ~/.local/bin has it" official "$("$oc/home/.local/bin/opencode" 2>&1)"
+res=$(FAKE_PACMAN_OPENCODE=1 opencode_step)
+check_grep "opencode: a second run does not install again" 'installer ran' "$res" absent
+check_grep "opencode: the pacman build goes away" '^sudo pacman -R --noconfirm opencode$' "$res"
+rm -rf "$oc"
 
 # Own projects (own-projects.sh): power tools and the AI setup come from their own repos.
 pk=$(printf '%s\n' "${PACKAGES[@]}")
 mainb=$(sed -n '/^main()/,/^}/p' post-install.sh)
-for k in claude-code opencode nodejs npm uv jq chromium rustup docker docker-compose gitleaks tuned tuned-ppd; do
+for k in claude-code nodejs npm uv jq chromium ripgrep rustup docker docker-compose gitleaks tuned tuned-ppd; do
     check_grep "own projects: $k is in PACKAGES" "^$k\$" "$pk"
 done
 check_grep "docker.socket is enabled" '^docker\.socket$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
 check_grep "the user is never put in the docker group (root by another name)" 'usermod.*docker|gpasswd.*docker' "$(cat post-install.sh own-projects.sh)" absent
-check "own projects: main asks first, then installs power tools and harness" "choose_power_tools setup_power_tools setup_harness" \
-    "$(grep -oE 'choose_power_tools|setup_power_tools|setup_harness' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
+check "own projects: main asks first, then installs power tools, ideactl and harness" "choose_power_tools setup_power_tools setup_ideactl setup_harness" \
+    "$(grep -oE 'choose_power_tools|setup_power_tools|setup_ideactl|setup_harness' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
 check "own projects: nothing AI is left in this repo" "" "$(cd ../ && ls -d harness setup tools 2>/dev/null)"
 
 op=$(mktemp -d)
@@ -661,8 +822,10 @@ check "power tools: 'both' on another CPU leaves ryzen-klock out" "tuned-next " 
 check_grep "power tools: ryzen-klock alone on another CPU is an error" '^ERROR: ryzen-klock only runs on a Ryzen 7 7735HS$' "$(power other ryzen-klock cache)"
 check_grep "power tools: an unknown value is an error that names it" "^ERROR: POWER_TOOLS is 'tuned', expected both, tuned-next or ryzen-klock\$" "$(power 7735hs tuned cache)"
 check_grep "power tools: an existing clone is updated" '^\+ git -C .*/cache/tuned-next pull --ff-only$' "$both"
-check_grep "power tools: tuned-next is built from its clone" '^\+ env -C .*/cache/tuned-next makepkg -sif --noconfirm$' "$both"
+check_grep "power tools: tuned-next is built from its clone" '^\+ env -C .*/cache/tuned-next RUSTUP_TOOLCHAIN=stable makepkg -sif --noconfirm$' "$both"
 check_grep "power tools: ryzen-klock gets ryzenadj from the AUR" '^\+ paru -S --needed ryzenadj-git ryzen_smu-dkms-git$' "$both"
+check_grep "power tools: ryzen-klock has ryzen_smu loaded at boot" '^\+ write /etc/modules-load\.d/ryzen_smu\.conf:$' "$both"
+check_grep "power tools: tuned-next alone does not load ryzen_smu" 'ryzen_smu\.conf' "$(power 7735hs tuned-next cache)" absent
 fresh=$(power 7735hs "" empty)
 for p in tuned-next ryzen-77735hs-klock; do
     check_grep "power tools: a fresh machine clones $p from beta" "^\+ git clone --branch beta https://github\.com/klockmt/$p\.git " "$fresh"
@@ -674,11 +837,65 @@ fi
 
 check_grep "power tools: a dry run on a fresh machine shows the ryzen-klock install" '^\+ .*/ryzen-77735hs-klock/scripts/install$' "$fresh"
 check_grep "power tools: a dry run on a fresh machine reports nothing missing" '^WARN' "$fresh" absent
+
+# ideactl MODEL: the dry run on a laptop of that model
+echo 'IdeaPad Slim 3 15ARP10' > "$op/slim3"
+echo 'ThinkPad T14' > "$op/thinkpad"
+ideactl() { DRY_RUN=1 LAPTOP_MODEL=$op/$1 XDG_CACHE_HOME=$op/empty bash -c 'source ./post-install.sh; setup_ideactl' 2>&1; }
+check_grep "ideactl: built from its clone, with a toolchain rustup may not have yet" '^\+ env -C .*/ideactl/packaging RUSTUP_TOOLCHAIN=stable makepkg -sif --noconfirm$' "$(ideactl slim3)"
+check "ideactl: other laptops do not get it" "" "$(ideactl thinkpad)"
+check "ideactl: a machine that names no model does not stop the script" "" "$(ideactl missing; echo "${?/#0/}")"
+
+lyks() { DRY_RUN=1 XDG_CACHE_HOME=$op/empty bash -c "source ./post-install.sh; put_file() { echo \"put \$2\"; }; ${1:-:}; setup_lyks" 2>&1; }
+res=$(lyks)
+check "lyks: linux-lts keeps the plain prompt before the package rebuilds the initramfs, then the login screen is switched" "put makepkg setup " \
+    "$(grep -oE '^put /etc/mkinitcpio\.conf\.d/zz-lts-without-lyks\.conf$|/lyks/packaging/arch RUSTUP_TOOLCHAIN=stable makepkg|^\+ sudo lyks setup$' <<<"$res" | grep -oE '^put|makepkg|setup$' | tr '\n' ' ')"
+check_grep "lyks: a package that did not build leaves the login screen alone" 'sudo lyks setup' "$(lyks 'build_package() { return 1; }')" absent
+check "lyks: main installs it after the keyboard, whose layout goes into the initramfs" "setup_keyboard setup_lyks" \
+    "$(grep -oE 'setup_keyboard|setup_lyks' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
+lts_hooks() { bash -c 'KERNELVERSION=$1; HOOKS=(block lyks encrypt); source files/etc/mkinitcpio.conf.d/zz-lts-without-lyks.conf; echo "${HOOKS[*]}"' _ "$1"; }
+check "lyks: linux-lts goes without its hook" "block encrypt" "$(lts_hooks 6.18.1-1-lts)"
+check "lyks: other kernels keep it" "block lyks encrypt" "$(lts_hooks 7.4.0-6-cachyos)"
+
 harness() { DRY_RUN=1 HOME=$op/home KLOCK_HARNESS_AGENTS=$1 bash -c 'source ./post-install.sh; setup_harness' 2>&1; }
 check_grep "harness: installs a fixed version of the npm package, with its tools" '^\+ npx --yes klock-harness@[0-9]+\.[0-9]+\.[0-9]+ --yes --tools --tailscale$' "$(harness '')"
 check_grep "harness: says how to use your own rules" 'set KLOCK_HARNESS_AGENTS and run again' "$(harness '')"
 touch "$op/rules.md"
 check_grep "harness: uses the rules file it is given" "^\+ npx .* --agents $op/rules\.md\$" "$(harness "$op/rules.md")"
+
+# llm HOME SETUP...: the real run in a throwaway HOME; sudo, curl and systemctl are fakes that say what they got.
+mkdir -p "$op/bin"
+printf '#!/bin/sh\necho "sudo $*"\n' > "$op/bin/sudo"
+printf '#!/bin/sh\necho "systemctl $*"\n' > "$op/bin/systemctl"
+printf '#!/bin/sh\n[ -z "$FAKE_OFFLINE" ] || exit 6\necho "curl $*"; echo "${FAKE_MODEL:-model}" > "$5"\n' > "$op/bin/curl"
+chmod +x "$op"/bin/*
+llm() {
+    HOME=$op/$1 PATH="$op/bin:$PATH" DRY_RUN=0 CPUINFO=$op/${2:-7735hs} bash -c \
+        'source ./post-install.sh; LLM_SHA256=$(echo model | sha256sum | cut -d" " -f1); setup_local_llm' 2>&1
+}
+llm_home() { mkdir -p "$op/$1/.config/opencode"; echo '{"model":"mine","providers":{"other":{"name":"Other"}}}' > "$op/$1/.config/opencode/opencode.json"; }
+llm_home llm; res=$(llm llm)
+gguf=models/LFM2.5-8B-A1B-SOMPOA-heresy.i1-Q4_K_M.gguf
+check "local model: downloaded into place" "model" "$(cat "$op/llm/$gguf")"
+check "local model: OpenCode knows it, and keeps what was there" '"mine" "Other" "http://127.0.0.1:8090/v1"' \
+    "$(jq '.model, .providers.other.name, .providers.local.settings.baseURL' "$op/llm/.config/opencode/opencode.json" | tr '\n' ' ' | sed 's/ $//')"
+check_grep "local model: its socket is on" '^systemctl --user enable --now llm-local\.socket$' "$res"
+check_grep "local model: a second run does not download again" '^curl ' "$(llm llm)" absent
+for fault in FAKE_OFFLINE=1 FAKE_MODEL=changed; do
+    llm_home "$fault"; res=$(export "${fault?}"; llm "$fault")
+    check_grep "local model: $fault only warns" '^WARN: the local model was not downloaded' "$res"
+    check "local model: $fault leaves no file" "" "$(ls "$op/$fault/models")"
+    check_grep "local model: $fault leaves the socket off" 'llm-local\.socket' "$res" absent
+done
+gpu() { DRY_RUN=1 bash -c "source ./post-install.sh; root_check() { return $1; }; put_file() { echo \"put \$2\"; }; raise_gpu_memory" 2>&1; }
+check "local model: a new GPU memory limit goes into the initramfs" "put /etc/modprobe.d/ttm.conf|+ sudo limine-mkinitcpio|" "$(gpu 1 | tr '\n' '|')"
+check "local model: with the limit in place, the initramfs is left alone" "" "$(gpu 0)"
+check "local model: other CPUs do not get it" "" "$(llm none other)"
+check_grep "local model: the service loads the file that is downloaded" "/$gguf " "$(cat files/home/.config/systemd/user/llm-local.service)"
+check_grep "local model: the port OpenCode uses is the one of the socket" '^ListenStream=127\.0\.0\.1:8090$' "$(cat files/home/.config/systemd/user/llm-local.socket)"
+check "local model: main adds it after the harness, which writes OpenCode's settings" "setup_harness setup_local_llm" \
+    "$(grep -oE 'setup_harness|setup_local_llm' <<<"$mainb" | tr '\n' ' ' | sed 's/ $//')"
+
 mkdir -p "$op/home/Projects/config/AGENTS.md"; touch "$op/home/Projects/config/AGENTS.md/AGENTS.md"
 check_grep "harness: finds the clone of the private rules" "^\+ npx .* --agents $op/home/Projects/config/AGENTS\.md/AGENTS\.md\$" "$(harness '')"
 rm -rf "$op"
@@ -692,7 +909,7 @@ check_grep "ryzen-klock: the legacy unit is disabled" 'systemctl disable ryzen-a
 check_grep "ryzen-klock: no legacy unit is enabled" '^ryzen-apply' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")" absent
 
 if command -v shellcheck >/dev/null; then
-    if shellcheck -x post-install.sh own-projects.sh tests/test-post-install.sh; then echo "ok    shellcheck"
+    if shellcheck -x post-install.sh own-projects.sh local-llm.sh tests/test-post-install.sh; then echo "ok    shellcheck"
     else echo "FAIL  shellcheck"; fail=1; fi
 fi
 

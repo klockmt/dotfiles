@@ -17,6 +17,8 @@ PORTABLE=${PORTABLE:-auto}
 
 # shellcheck source=own-projects.sh
 source "$HERE/own-projects.sh"
+# shellcheck source=local-llm.sh
+source "$HERE/local-llm.sh"
 
 CACHYOS_KEY=F3B607488DB35A47
 CACHYOS_MIRROR=https://mirror.cachyos.org/repo/x86_64/cachyos
@@ -32,7 +34,7 @@ PACKAGES=(
     snapper snap-pac btrfs-progs btrfsmaintenance btrfs-assistant
     limine limine-mkinitcpio-hook limine-snapper-sync efibootmgr
     # tuning; cachyos-settings pulls zram-generator, ananicy-cpp and its rules
-    cachyos-settings scx-scheds scx-tools tuned tuned-ppd dmemcg-booster
+    cachyos-settings scx-scheds tuned tuned-ppd dmemcg-booster
     # mirrors and updates
     rate-mirrors cachyos-rate-mirrors cachy-update paru
     # power and GPU
@@ -46,11 +48,12 @@ PACKAGES=(
     python-pillow tailscale firewalld
     # root window for agents (agent-root)
     tmux
-    # AI agents, and what klock-harness needs to install the rest: npx (npm) and uv, below; chromium is its browser
-    claude-code claude-desktop opencode nodejs npm chromium
+    # AI agents (OpenCode: see install_opencode, which uses ripgrep), and what klock-harness needs to install
+    # the rest: npx (npm) and uv, below; chromium is its browser
+    claude-code claude-desktop nodejs npm chromium ripgrep
     # containers (docker.socket; the user stays out of the docker group, so docker needs sudo) and Python tools (uv)
     docker docker-compose uv
-    # cargo builds token-eco (klock-harness) and ryzen-klock; their rust-toolchain.toml makes rustup fetch stable
+    # cargo builds token-eco (klock-harness), ryzen-klock, ideactl and lyks; rustup fetches stable for them
     rustup
     # secret scan of git history before a push
     gitleaks
@@ -67,7 +70,7 @@ PACKAGES=(
     # partition editor; it runs as root, and xhost lets root open a window on Wayland.
     # It edits NTFS and FAT only through the tools of each one.
     gparted xorg-xhost ntfsprogs dosfstools mtools
-    # keyring for saved passwords (Chromium browsers, Electron apps, Nautilus); ly's PAM unlocks it at login
+    # keyring for saved passwords (Chromium browsers, Electron apps, Nautilus); the login screen's PAM unlocks it
     gnome-keyring seahorse
     # GTK3 theme that reads the same colours as GTK4 (gtk.css); Qt follows it through QT_QPA_PLATFORMTHEME=gtk3
     adw-gtk-theme
@@ -76,11 +79,11 @@ PACKAGES=(
 )
 SYSTEM_UNITS=(
     snapper-cleanup.timer limine-snapper-sync.service btrfs-scrub.timer btrfs-balance.timer
-    ananicy-cpp.service scx_loader.service tuned.service tuned-ppd.service acpid.service
+    ananicy-cpp.service scx.service tuned.service tuned-ppd.service acpid.service lid-unplugged.service
     lactd.service cachyos-rate-mirrors.timer systemd-oomd.service dmemcg-booster-system.service
     docker.socket
 )
-USER_UNITS=(psd.service arch-update.timer dmemcg-booster-user.service gnome-keyring-daemon.socket)
+USER_UNITS=(psd.service arch-update.timer dmemcg-booster-user.service gnome-keyring-daemon.socket opencode.service)
 SNAPPER_SETTINGS=(
     NUMBER_CLEANUP=yes NUMBER_MIN_AGE=1800 NUMBER_LIMIT=50 NUMBER_LIMIT_IMPORTANT=15
     TIMELINE_CREATE=no TIMELINE_CLEANUP=yes TIMELINE_MIN_AGE=1800
@@ -394,17 +397,47 @@ setup_btrfs() {
 install_glue() {
     say "Config files carried over from the old system"
     put_file "$HERE/files/etc/systemd/zram-generator.conf" /etc/systemd/zram-generator.conf 644
-    put_file "$HERE/files/etc/scx_loader.toml" /etc/scx_loader.toml 644
+    remove_scx_loader
+    put_file "$HERE/files/etc/systemd/system/scx.service.d/10-power-profile.conf" /etc/systemd/system/scx.service.d/10-power-profile.conf 644
     # Lid closed -> power-saver, opened -> previous profile (acpid + tuned-ppd).
     put_file "$HERE/files/etc/acpi/events/lid" /etc/acpi/events/lid 644
     put_file "$HERE/files/usr/local/bin/lid-powersave" /usr/local/bin/lid-powersave 755
-    # Unplugged with the lid already closed -> suspend.
+    # Unplugged with the lid already closed -> suspend after 10 minutes.
     put_file "$HERE/files/usr/local/bin/lid-unplugged" /usr/local/bin/lid-unplugged 755
     put_file "$HERE/files/etc/systemd/system/lid-unplugged.service" /etc/systemd/system/lid-unplugged.service 644
     put_file "$HERE/files/etc/udev/rules.d/90-lid-unplugged.rules" /etc/udev/rules.d/90-lid-unplugged.rules 644
     sudo_run systemctl daemon-reload
     sudo_run udevadm control --reload
     install_user_files
+}
+
+# remove_scx_loader: this repo used to start the scheduler through scx_loader, in one fixed mode. Only one
+# scheduler can run, so it has to stop before scx.service starts.
+remove_scx_loader() {
+    local conf=${SCX_LOADER_CONF:-/etc/scx_loader.toml}
+    if [[ ! -e $conf ]]; then return 0; fi
+    sudo_run systemctl disable --now scx_loader.service || warn "scx_loader did not stop: systemctl status scx_loader"
+    sudo_run rm -f "$conf"
+}
+
+# install_opencode: the official build, because `opencode upgrade` and /update refuse the pacman one.
+# The installer is not pinned: it runs without root, and OpenCode runs the latest one on every upgrade.
+install_opencode() {
+    say "OpenCode: official build in ~/.opencode/bin"
+    local dir
+    if [[ ! -x $HOME/.opencode/bin/opencode ]]; then
+        dir=$(mktemp -d)
+        if ! { run curl -fsSL https://opencode.ai/v2/install -o "$dir/install" && run bash "$dir/install" --no-modify-path; }; then
+            rm -rf "$dir"
+            warn "OpenCode was not installed: see the output above, then run this script again"
+            return 0
+        fi
+        rm -rf "$dir"
+    fi
+    # A link in a directory already on PATH, so shells, services and the harness find it.
+    run mkdir -p "$HOME/.local/bin"
+    run ln -sfn ../../.opencode/bin/opencode "$HOME/.local/bin/opencode"
+    if pacman -Q opencode &>/dev/null; then sudo_run pacman -R --noconfirm opencode; fi
 }
 
 # install_user_files: copy every file under files/home into $HOME (no root needed).
@@ -590,7 +623,12 @@ hypr_oled() {
 setup_hypr() {
     say "Hyprland: plain black background, no autogenerated warning, ABNT2 keyboard, autostart for polkit and mako, wofi on Super, Nautilus on Super+E, COSMIC keybinds, OLED colours"
     local conf=$HOME/.config/hypr/hyprland.lua
-    if [[ ! -e $conf ]]; then warn "$conf not found; Hyprland config skipped"; return 0; fi
+    # Hyprland writes it at its first start, from this same example; a fresh machine has not got there yet.
+    local example=${HYPR_EXAMPLE:-/usr/share/hypr/hyprland.lua}
+    if [[ ! -e $conf ]] && ! { [[ -r $example ]] && run install -Dm644 "$example" "$conf"; }; then
+        warn "no $conf and no $example; Hyprland config skipped"
+        return 0
+    fi
     if [[ $DRY_RUN == 1 ]]; then
         echo "+ edit $conf: drop the autogenerated line, force_default_wallpaper=0, disable_hyprland_logo=true, kb_layout=br, kb_variant=abnt2, append hyprland.start autostart, menu=wofi, Super_L toggles wofi"
         return 0
@@ -643,6 +681,8 @@ setup_remote_access() {
     # Last, behind the firewall. An sshd that already runs has to read the keys-only config; enable --now would not make it.
     sudo_run systemctl enable sshd
     sudo_run systemctl reload-or-restart sshd
+    # Without it, logging out of the desktop stops the user services, OpenCode's server included.
+    run loginctl enable-linger
 }
 
 enable_units() {
@@ -678,11 +718,15 @@ main() {
     setup_btrfs
     install_glue
     setup_power_tools
+    setup_ideactl
     setup_shell
+    install_opencode
     setup_harness
+    setup_local_llm
     setup_hypr
     setup_theme
     setup_keyboard
+    setup_lyks   # after the keyboard: its package rebuilds the initramfs, which holds the layout
     enable_units
     setup_remote_access
     summary

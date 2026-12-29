@@ -12,6 +12,9 @@ OBJ=/net/hadess/PowerProfiles
 # acpid passes the whole event: "button/lid LID close".
 case "$*" in
     *close)
+        # Already saving power: nothing to switch or bring back. tuned-next's low battery check may have
+        # chosen it, and restores the profile itself; a saver saved here would undo that on opening.
+        case $(cat "$ACTIVE") in Ultra-Saver|powersave) exit 0 ;; esac
         # Keep the first saved value if the lid event repeats.
         [ -s "$STATE" ] || cat "$ACTIVE" > "$STATE"
         busctl --system set-property "$PPD" "$OBJ" "$PPD" ActiveProfile s power-saver

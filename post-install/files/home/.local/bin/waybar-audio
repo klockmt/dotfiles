@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Waybar custom module: an output icon (speaker, headphones or bluetooth) and the volume percentage.
-# The device name goes in the tooltip.
+# The device name goes in the tooltip. The sizes make every icon look as large as the others in the bar; the rise
+# centres them on the digits.
 set -u
 vol_line=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || {
-    jq -cn '{text: $icon, tooltip: "sem saida de som", class: "disconnected"}' --arg icon "$(printf '')"; exit 0
+    jq -cn '{text: $icon, tooltip: "sem saida de som", class: "disconnected"}' --arg icon "$(printf '<span size="9.75pt" rise="0.3pt"></span>')"; exit 0
 }
 vol=$(awk '{ printf "%d", $2 * 100 }' <<<"$vol_line")
 node=$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | sed -n 's/.*node\.name = "\(.*\)"/\1/p' | head -1)
@@ -12,14 +13,14 @@ default=$(pactl get-default-sink 2>/dev/null)
 port=$(pactl list sinks 2>/dev/null | awk -v s="$default" '$1 == "Name:" { cur = $2 } $1 == "Active" && $2 == "Port:" { if (cur == s) print $3 }' | head -1)
 
 if [[ $node == bluez_output* ]]; then
-    icon=$''                      # bluetooth
+    icon=$'' size=9pt rise=0.6pt   # bluetooth
 elif [[ $port == *headphone* ]]; then
-    icon=$''                      # wired headphones
+    icon=$'' size=8.25pt rise=0.9pt   # wired headphones
 else
-    icon=$''                      # speaker
+    icon=$'' size=7.5pt rise=1.2pt   # speaker
 fi
 cls=""
-if [[ $vol_line == *MUTED* ]]; then icon=$''; cls=muted; fi
+if [[ $vol_line == *MUTED* ]]; then icon=$'' size=9.75pt rise=0.3pt cls=muted; fi
 
-jq -cn --arg text "$icon  ${vol}%" --arg class "$cls" --arg tooltip "${name:-saida desconhecida}: ${vol}%" \
+jq -cn --arg text "<span size='$size' rise='$rise'>$icon</span> ${vol}%" --arg class "$cls" --arg tooltip "${name:-saida desconhecida}: ${vol}%" \
     '{text: $text, tooltip: $tooltip, class: $class}'

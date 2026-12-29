@@ -1,6 +1,11 @@
 [Unit]
-Description=Suspend when the charger is unplugged with the lid closed
+Description=Suspend 10 minutes after the charger is unplugged with the lid closed
+# Not on a desktop computer.
+ConditionPathExistsGlob=/proc/acpi/button/lid/*
 
 [Service]
-Type=oneshot
-ExecStart=/usr/local/bin/lid-unplugged
+# If this fails the lock goes with it, and logind is back to suspending at once.
+ExecStart=/usr/bin/systemd-inhibit --what=handle-lid-switch --who=lid-unplugged "--why=Wait for the charger to come back" /usr/local/bin/lid-unplugged
+
+[Install]
+WantedBy=multi-user.target
