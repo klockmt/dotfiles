@@ -318,6 +318,19 @@ check_grep "xwayland: the session start sets the X11 text size" '^  hl\.exec_cmd
 check "xwayland: the X11 text size is 96 dpi times the monitor scale" \
     "$(hypr_scale <<<'    scale    = "auto",' | awk '{ printf "%d", 96 * $3 }')" "$(sed -n 's/.*Xft\.dpi: \([0-9]*\).*/\1/p' <<<"$xw")"
 check "xwayland: applying twice changes nothing" "$xw" "$(hypr_xwayland <<<"$xw")"
+# hypr_first HOME [DRY_RUN]: setup_hypr for a user who never started Hyprland, so has no hyprland.lua yet
+hf=$(mktemp -d)
+printf '    force_default_wallpaper = -1,\n    kb_layout  = "us",\n' > "$hf/example.lua"
+hypr_first() { mkdir -p "$hf/$1"; HOME=$hf/$1 DRY_RUN=${2:-0} HYPR_EXAMPLE=${3:-$hf/example.lua} bash -c 'source ./post-install.sh; setup_hypr' 2>&1; }
+hypr_first new >/dev/null
+check_grep "hypr: before the first login, the config starts from Hyprland's example" 'kb_layout  = "br"' "$(cat "$hf/new/.config/hypr/hyprland.lua" 2>&1)"
+first=$(cat "$hf/new/.config/hypr/hyprland.lua" 2>/dev/null); hypr_first new >/dev/null
+check "hypr: a second run changes nothing" "$first" "$(cat "$hf/new/.config/hypr/hyprland.lua" 2>/dev/null)"
+check_grep "hypr: a dry run before the first login says so" "^\\+ install -Dm644 $hf/example.lua " "$(hypr_first dry 1)"
+check "hypr: ... and writes nothing" "" "$(ls -A "$hf/dry")"
+check_grep "hypr: without the example it only warns" '^WARN: .*Hyprland config skipped' "$(hypr_first none 0 "$hf/missing.lua")"
+rm -rf "$hf"
+
 check_grep "xwayland: hypr_xwayland is part of setup_hypr" '\| hypr_xwayland ' "$(sed -n '/^setup_hypr()/,/^}/p' post-install.sh)"
 check_grep "xwayland: xrdb is installed" ' xorg-xrdb ' " ${PACKAGES[*]} "
 for p in gparted xorg-xhost ntfsprogs dosfstools mtools; do

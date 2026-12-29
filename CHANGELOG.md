@@ -42,6 +42,8 @@ All notable changes to this repo are listed here. The format follows
 
 ### Fixed
 
+- `post-install.sh` sets up Hyprland on a machine where nobody has logged in yet. It
+  used to skip all of it, with a warning, until it was run again after the first login.
 - `post-install.sh` has the `ryzen_smu` module loaded at boot when it installs
   ryzen-klock. Before, only a file made by hand on this laptop did.
 - The laptop no longer stays in `Ultra-Saver` when the lid is closed on a low battery
