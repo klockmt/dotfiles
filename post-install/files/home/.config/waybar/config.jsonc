@@ -8,7 +8,17 @@
   "spacing": 6,
   "modules-left": ["hyprland/workspaces", "custom/audio"],
   "modules-center": ["clock"],
-  "modules-right": ["temperature", "memory", "network", "battery"],
+  "modules-right": ["custom/power-mode", "group/status"],
+
+  "custom/power-mode": {
+    "exec": "$HOME/.local/bin/waybar-power-mode",
+    "return-type": "json"
+  },
+
+  "group/status": {
+    "orientation": "horizontal",
+    "modules": ["temperature", "memory", "network", "battery"]
+  },
 
   "hyprland/workspaces": {
     "format": "{icon}",

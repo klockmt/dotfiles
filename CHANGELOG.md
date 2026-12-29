@@ -12,6 +12,9 @@ All notable changes to this repo are listed here. The format follows
   with the desktop, comes back after a crash and goes on after a logout, so a phone
   reaches it with no OpenCode window open. For this, user services now keep running
   after a logout (`loginctl enable-linger`).
+- The top bar shows the power mode in a pill of its own, on the right: a leaf for
+  `Ultra-Saver`, scales for `Balanced`, a bolt for `Gaming-mode` and Tux for
+  `Kernel-comp`. Its border changes colour with the mode, like the focused window's.
 
 ### Changed
 

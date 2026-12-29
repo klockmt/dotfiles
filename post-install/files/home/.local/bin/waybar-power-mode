@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Waybar custom module: an icon for the active tuned profile. The class picks the border colour in style.css, the same
+# one hypr-power-border gives the focused window. Waybar starts it once; it prints a line at the start and on each switch.
+set -u
+# shellcheck source=hypr-power-border
+source "${BASH_SOURCE[0]%/*}/hypr-power-border"   # active_profile
+
+# module_for PROFILE: Waybar's JSON. An empty text hides the module: no tuned, or a profile that is not a power mode.
+module_for() {
+    local icon class
+    case $1 in
+        Ultra-Saver|powersave)              icon='\uf06c' class=saver ;;      # leaf
+        Balanced|balanced)                  icon='\uf24e' class=balanced ;;   # scales
+        Gaming-mode|throughput-performance) icon='\uf0e7' class=gaming ;;     # bolt
+        Kernel-comp)                        icon='\uebc6' class=kernel ;;     # Tux
+        *) echo '{"text":""}'; return 0 ;;
+    esac
+    printf '{"text":"%s","tooltip":"%s","class":"%s"}\n' "$icon" "$1" "$class"
+}
+
+main() {
+    local line
+    while read -r line; do
+        case $line in
+            # Same as in hypr-power-border: the first line covers the start, and a signal may report a failed switch.
+            *.profile_changed\ *|'The name com.redhat.tuned '*) module_for "$(active_profile)" ;;
+        esac
+    # Waybar may end this script before a trap can run, so the kernel ends gdbus with it.
+    done < <(exec setpriv --pdeathsig TERM gdbus monitor --system --dest com.redhat.tuned --object-path /Tuned)
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi
