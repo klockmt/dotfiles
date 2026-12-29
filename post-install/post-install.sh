@@ -32,7 +32,7 @@ PACKAGES=(
     snapper snap-pac btrfs-progs btrfsmaintenance btrfs-assistant
     limine limine-mkinitcpio-hook limine-snapper-sync efibootmgr
     # tuning; cachyos-settings pulls zram-generator, ananicy-cpp and its rules
-    cachyos-settings scx-scheds scx-tools tuned tuned-ppd dmemcg-booster
+    cachyos-settings scx-scheds tuned tuned-ppd dmemcg-booster
     # mirrors and updates
     rate-mirrors cachyos-rate-mirrors cachy-update paru
     # power and GPU
@@ -77,7 +77,7 @@ PACKAGES=(
 )
 SYSTEM_UNITS=(
     snapper-cleanup.timer limine-snapper-sync.service btrfs-scrub.timer btrfs-balance.timer
-    ananicy-cpp.service scx_loader.service tuned.service tuned-ppd.service acpid.service lid-unplugged.service
+    ananicy-cpp.service scx.service tuned.service tuned-ppd.service acpid.service lid-unplugged.service
     lactd.service cachyos-rate-mirrors.timer systemd-oomd.service dmemcg-booster-system.service
     docker.socket
 )
@@ -395,7 +395,8 @@ setup_btrfs() {
 install_glue() {
     say "Config files carried over from the old system"
     put_file "$HERE/files/etc/systemd/zram-generator.conf" /etc/systemd/zram-generator.conf 644
-    put_file "$HERE/files/etc/scx_loader.toml" /etc/scx_loader.toml 644
+    remove_scx_loader
+    put_file "$HERE/files/etc/systemd/system/scx.service.d/10-power-profile.conf" /etc/systemd/system/scx.service.d/10-power-profile.conf 644
     # Lid closed -> power-saver, opened -> previous profile (acpid + tuned-ppd).
     put_file "$HERE/files/etc/acpi/events/lid" /etc/acpi/events/lid 644
     put_file "$HERE/files/usr/local/bin/lid-powersave" /usr/local/bin/lid-powersave 755
@@ -406,6 +407,15 @@ install_glue() {
     sudo_run systemctl daemon-reload
     sudo_run udevadm control --reload
     install_user_files
+}
+
+# remove_scx_loader: this repo used to start the scheduler through scx_loader, in one fixed mode. Only one
+# scheduler can run, so it has to stop before scx.service starts.
+remove_scx_loader() {
+    local conf=${SCX_LOADER_CONF:-/etc/scx_loader.toml}
+    if [[ ! -e $conf ]]; then return 0; fi
+    sudo_run systemctl disable --now scx_loader.service || warn "scx_loader did not stop: systemctl status scx_loader"
+    sudo_run rm -f "$conf"
 }
 
 # install_opencode: the official build, because `opencode upgrade` and /update refuse the pacman one.

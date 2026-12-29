@@ -179,6 +179,23 @@ for f in '/etc/udev/rules.d/90-lid-unplugged.rules 644' '/etc/systemd/system/lid
 done
 check_grep "lid: udev and systemd read the new files" 'daemon-reload.*udevadm control --reload' "$(tr '\n' ' ' <<<"$lu_glue")"
 
+# scheduler: scx_lavd follows the CPU energy preference that every tuned profile sets.
+sx=$(cat files/etc/systemd/system/scx.service.d/10-power-profile.conf 2>/dev/null)
+check_grep "scheduler: scx.service runs scx_lavd" '^Environment=SCX_SCHEDULER_OVERRIDE=scx_lavd$' "$sx"
+check_grep "scheduler: it follows the power profile" '^Environment=SCX_FLAGS_OVERRIDE=--autopower$' "$sx"
+# With the bus it asks tuned-ppd, and gives up for good at the "unknown" of Kernel-comp.
+check_grep "scheduler: it cannot reach the power slider" '^Environment=DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent$' "$sx"
+check_grep "scheduler: install_glue installs the drop-in" '^put /etc/systemd/system/scx\.service\.d/10-power-profile\.conf 644$' "$lu_glue"
+check_grep "scheduler: scx.service is enabled" '^scx\.service$' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")"
+check_grep "scheduler: scx_loader is not enabled next to it" '^scx_loader' "$(printf '%s\n' "${SYSTEM_UNITS[@]}")" absent
+sl=$(mktemp -d); touch "$sl/scx_loader.toml"
+scx_steps() { DRY_RUN=1 SCX_LOADER_CONF="$sl/scx_loader.toml" bash -c 'source ./post-install.sh; remove_scx_loader' 2>&1; }
+check "scheduler: the old loader is stopped and its config removed" \
+    "+ sudo systemctl disable --now scx_loader.service"$'\n'"+ sudo rm -f $sl/scx_loader.toml" "$(scx_steps)"
+rm "$sl/scx_loader.toml"
+check "scheduler: nothing to remove on a new machine" "" "$(scx_steps)"
+rm -r "$sl"
+
 ra=$(DRY_RUN=1 bash -c 'source ./post-install.sh; setup_remote_access' 2>&1)
 check_grep "remote access: sshd starts at boot" 'systemctl enable sshd' "$ra"
 # enable --now leaves a running sshd alone, and it would go on accepting passwords until the next boot.

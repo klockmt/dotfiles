@@ -21,6 +21,10 @@ All notable changes to this repo are listed here. The format follows
 - OpenCode comes from its official installer, in `~/.opencode/bin`, instead of pacman,
   so `opencode upgrade` and `/update` work. `post-install.sh` removes the pacman
   package when it finds it. A full system update no longer updates OpenCode.
+- The CPU scheduler (`scx_lavd`) follows the power profile: it saves power in
+  `Ultra-Saver`, balances in `Balanced` and goes for speed in `Gaming-mode` and
+  `Kernel-comp`. It used to go for speed all the time, on battery too. It runs from
+  `scx.service` instead of `scx_loader`, so `scxctl` no longer controls it.
 
 ### Fixed
 
