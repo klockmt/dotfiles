@@ -6,9 +6,21 @@ All notable changes to this repo are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-28
+
+Adds the MIT license. Nothing changes in the scripts or the configuration.
+
+Tested: `check.sh` runs every test suite, all passing.
+
+Known issues: the same as 0.1.0. The full install was still not run on a clean machine or in a VM.
+
 ### Added
 
 - MIT license.
+
+### Fixed
+
+- The notes of 0.1.0 no longer say that the repo is private.
 
 ## [0.1.0] - 2026-12-28
 
@@ -22,7 +34,7 @@ Known issues:
 - The Hyprland session, lid close and battery behaviour were not tested on hardware for this release.
 - The CachyOS installer is pinned by SHA-256. When CachyOS publishes a new one, post-install stops until someone reads it and updates the sum.
 - klock-harness is pinned to 0.1.0; bump the pin with each of its releases.
-- Old commits carry the author e-mail of the account in their author field. The repo is private.
+- Old commits carry the author e-mail of the account in their author field.
 
 ### Added
 
