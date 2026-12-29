@@ -40,6 +40,11 @@ window#waybar {
     background-image: linear-gradient(#000000, #000000), linear-gradient(160deg, #595959 60%, #0088ff 85%);
 }
 
+/* The scales are the widest icon: at 11px they sit almost a pixel to the left. */
+#custom-power-mode.balanced {
+    font-size: 10px;
+}
+
 #custom-power-mode.saver {
     background-image: linear-gradient(#000000, #000000), linear-gradient(160deg, #595959 60%, #55ff77 85%);
 }
