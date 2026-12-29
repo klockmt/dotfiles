@@ -520,9 +520,19 @@ check "lid: opening brings back the profile from before the first close" \
 : > "$ld/calls"
 lid open
 check "lid: a second open changes nothing" "" "$(cat "$ld/calls")"
+# tuned-next's low battery check goes to the saver by itself and brings the profile back on the charger.
+for saver in Ultra-Saver powersave; do
+    echo "$saver" > "$ld/active"
+    lid close
+    echo Gaming-mode > "$ld/active"
+    : > "$ld/calls"
+    lid open
+    check "lid: closed in $saver, opening keeps the profile the charger brought back" "" "$(cat "$ld/calls")"
+done
 # acpid keeps one event and one action per file: with two pairs, the last one wins and closing did nothing.
 check "lid: the acpid rule holds one event" 1 "$(grep -c '^event=' files/etc/acpi/events/lid)"
 lid_rule() { sed -n 's/^action=//p' files/etc/acpi/events/lid | tail -1 | sed "s|/usr/local/bin/|sh files/usr/local/bin/|; s|%e|$1|"; }
+echo Balanced > "$ld/active"
 for e in 'button/lid LID close' 'button/lid LID open'; do
     : > "$ld/calls"
     PATH="$ld/bin:$PATH" LID_CALLS="$ld/calls" LID_STATE="$ld/state" TUNED_ACTIVE="$ld/active" sh -c "$(lid_rule "$e")"

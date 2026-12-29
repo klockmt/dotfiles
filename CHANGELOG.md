@@ -22,6 +22,11 @@ All notable changes to this repo are listed here. The format follows
   so `opencode upgrade` and `/update` work. `post-install.sh` removes the pacman
   package when it finds it. A full system update no longer updates OpenCode.
 
+### Fixed
+
+- The laptop no longer stays in `Ultra-Saver` when the lid is closed on a low battery
+  and opened again on the charger: the profile from before comes back.
+
 ## [0.1.1] - 2026-12-28
 
 Adds the MIT license. Nothing changes in the scripts or the configuration.
