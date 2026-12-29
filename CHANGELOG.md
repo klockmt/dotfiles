@@ -6,6 +6,21 @@ All notable changes to this repo are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+A fresh machine now comes out of `post-install.sh` like the laptop in use: login screen, laptop panel, local model and desktop included.
+
+Tested:
+- `check.sh` runs every test suite, all passing.
+- The full install ran in a VM, from a clean Arch Linux with an encrypted disk that names itself as this laptop: it finished, and a second run changed no file in `/etc`. After a reboot, lyks asked for the disk passphrase and the login, Hyprland opened with this configuration, and `linux-lts` started from the plain passphrase prompt.
+- On the laptop: the scheduler with the four power profiles, the power mode in the top bar, and the charger unplugged with the lid closed for a few seconds.
+
+Known issues:
+- Not tested: the whole 10 minutes unplugged with the lid closed, the low battery fix with a real lid and battery, and the scheduler after a suspend.
+- A VM cannot show the fan control, the ryzen-klock watt limits or an answer from the local model. There, the ryzen-klock service fails for lack of the real hardware. The laptop runs all three, set up before this script did it.
+- `paru` asks "Proceed to review?" for each AUR package. Answering no cancels that package; the script warns and goes on.
+- The CachyOS installer is pinned by SHA-256. When CachyOS publishes a new one, post-install stops until someone reads it and updates the sum.
+
 ### Added
 
 - OpenCode's server stays up by itself (`opencode.service`, a user unit): it starts
